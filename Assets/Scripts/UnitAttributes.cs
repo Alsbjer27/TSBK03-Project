@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Hex/Unit Attributes")]
-public class UnitAttributes : MonoBehaviour
+public class UnitAttributes : ScriptableObject
 {
    [Tooltip("Climbing and moving through dense terrain (forest, mountain).")]
    [Range(0f, 1f)] public float agility = 0.5f;

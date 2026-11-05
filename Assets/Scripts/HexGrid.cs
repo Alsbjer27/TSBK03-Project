@@ -46,6 +46,7 @@ public class HexGrid : MonoBehaviour
     [SerializeField] GameObject hexPrefab;
     [SerializeField] Vector3 platformRotationOffset;
     [SerializeField] TerrainVisual[] visuals;
+    [SerializeField, Range(0.5f, 1f)] float platformScale = 0.95f; 
 
     [Header("Debug")]
     [Tooltip("Biome index to draw as a heat map when selected. -1 = off.")]
@@ -148,9 +149,10 @@ public class HexGrid : MonoBehaviour
         var t = terrain[cell];
         var visual = Array.Find(visuals ?? Array.Empty<TerrainVisual>(), v => v.terrain == t);
 
-        var rot = hexPrefab.transform.rotation * Quaternion.Euler(platformRotationOffset);
+        var rot = Quaternion.Euler(platformRotationOffset) * hexPrefab.transform.rotation;
         var go = Instantiate(hexPrefab, CellToWorld(cell) + Vector3.up * visual.yOffset, rot, transform);
         go.name = $"{t} {cell.x}, {cell.y}";
+        go.transform.localScale *= platformScale;
 
         if (visual.material != null)
         {
