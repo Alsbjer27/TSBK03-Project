@@ -1,0 +1,29 @@
+using System;
+using UnityEngine;
+
+[CreateAssetMenu(menuName = "Hex/Unit Attributes")]
+public class UnitAttributes : MonoBehaviour
+{
+   [Tooltip("Climbing and moving through dense terrain (forest, mountain).")]
+   [Range(0f, 1f)] public float agility = 0.5f;
+
+   [Tooltip("Heavy enemy sinks in swamp but grip on ice.")]
+   [Range(0f, 1f)] public float weight = 0.5f;
+
+   [Tooltip("Below 0.5 the unit cannot enter lava at all.")]
+   [Range(0f, 1f)] public float heatResitance = 0f;
+
+   [Tooltip("Hexes per second on cost-1 terrain")]
+   public float moveSpeed = 3f;
+
+   public float MoveCost(TerrainType terrain) => terrain switch {
+    TerrainType.Grass => 1f,
+    TerrainType.Forest => Mathf.Lerp(3f, 1.5f, agility),
+    TerrainType.Swamp => Mathf.Lerp(1.5f, 4f, weight),
+    TerrainType.Ice => Mathf.Lerp(2.5f, 1f, weight),
+    TerrainType.Mountain => agility < 0.3f ? float.PositiveInfinity : Mathf.Lerp(5f, 2f, agility),
+    TerrainType.Lava => heatResitance < 0.5f ? float.PositiveInfinity : Mathf.Lerp(6f, 2f, heatResitance),
+    TerrainType.Water => float.PositiveInfinity,
+    _=> 1f
+   };
+}
