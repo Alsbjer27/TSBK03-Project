@@ -386,9 +386,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4013d8dee52a391438dd192efc66145f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexGrid
-  seed: 3846
-  width: 60
-  height: 60
+  colorJitter: 0.06
+  seed: 3517
+  width: 100
+  height: 100
   biomes:
   - terrain: 0
     sources: 6
@@ -404,36 +405,60 @@ MonoBehaviour:
     sources: 1
   - terrain: 6
     sources: 2
-  - terrain: 6
-    sources: 2
-  - terrain: 6
-    sources: 2
-  blurPasses: 6
-  noise: 0.432
+  blurPasses: 10
+  noise: 0.5
   hexPrefab: {fileID: 919132149155446097, guid: e2f3bb3778bf6644d9a3a6ff805591c8, type: 3}
   platformRotationOffset: {x: 0, y: 0, z: 0}
   visuals:
   - terrain: 0
     material: {fileID: 2100000, guid: c74a9a1ac6babe84f844b7aeeedf3697, type: 2}
-    yOffset: 0
+    baseHeight: 0.2
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   - terrain: 1
     material: {fileID: 2100000, guid: 9b2fc611d1c4fff4996a74c22bebbb31, type: 2}
-    yOffset: 0
+    baseHeight: 0.2
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   - terrain: 2
     material: {fileID: 2100000, guid: 3ab45fdc384f9854cb6433a0b0755762, type: 2}
-    yOffset: 0
+    baseHeight: 0.2
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   - terrain: 3
     material: {fileID: 2100000, guid: ceb47d2dee91c6846a7d81e53f25eeef, type: 2}
-    yOffset: 0
+    baseHeight: 0.2
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   - terrain: 4
     material: {fileID: 2100000, guid: 73e57ea111ed8e7409cfe10640426a84, type: 2}
-    yOffset: 0.3
+    baseHeight: 0.3
+    heightPerRing: 0.35
+    maxRings: 4
+    capMaterial: {fileID: 0}
+    capFromRing: 3
   - terrain: 5
     material: {fileID: 2100000, guid: 9021bdec7a63c3f4ebc1b4384d24e273, type: 2}
-    yOffset: 0
+    baseHeight: 0.2
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   - terrain: 6
-    material: {fileID: 2100000, guid: 6f2c0472315548f4db83d1bd778be3b5, type: 2}
-    yOffset: -0.1
+    material: {fileID: 2100000, guid: 7db2ad7723c30714f962e717f682d72c, type: 2}
+    baseHeight: 0.1
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   platformScale: 0.95
   debugBiomeIndex: -1
 --- !u!156049354 &755193193

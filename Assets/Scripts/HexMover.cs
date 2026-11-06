@@ -112,7 +112,7 @@ public class HexMover : MonoBehaviour
         IsMoving = false;
     }
  
-    Vector3 CellWorld(Vector3Int cell) => board.CellToWorld(cell) + Vector3.up * heightOffset;
+    Vector3 CellWorld(Vector3Int cell) => board.CellToSurface(cell) + Vector3.up * heightOffset;
  
     void OnDrawGizmos()
     {

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
+using Unity.VisualScripting.FullSerializer;
 using UnityEngine;
 
 [RequireComponent(typeof(Grid))]
@@ -10,9 +12,20 @@ public class HexGrid : MonoBehaviour
     {
         public TerrainType terrain;
         public Material material;
-        [Tooltip("Height of the platform, mountains stick up.")]
-        public float yOffset;
+        [Tooltip("Column height at the biome border.")]
+        public float baseHeight;
+        [Tooltip("Extra height per ring deeper into the biome.")]
+        public float heightPerRing;
+        [Tooltip("Stop growing after this many rings (0 = no cap).")]
+        public int maxRings;
+        [Tooltip("Optional material for deep hexes, e.g. snow on mountain peaks.")]
+        public Material capMaterial;
+        public int capFromRing;
     }
+
+    [SerializeField, Range(0f, 0.3f)] float colorJitter = 0.06f;
+    readonly Dictionary<Vector3Int, int> depth = new();
+    readonly Dictionary<Vector3Int, float> surfaceY = new();
 
     [Serializable]
     public struct BiomeSources
@@ -90,7 +103,47 @@ public class HexGrid : MonoBehaviour
         foreach (var cell in cells)
         {
             terrain[cell] = biomes[ArgMax(influence[cell])].terrain;
+        }
+
+        BuildDepth(cells);
+
+        foreach(var cell in cells)
+        {
             Spawn(cell);
+        }
+    }
+
+    void BuildDepth(List<Vector3Int> cells)
+    {
+        var queue = new Queue<Vector3Int>();
+
+        foreach(var c in cells)
+        {
+            foreach(var nb in HexUtils.GetNeighbours(c))
+            {
+                if(!terrain.TryGetValue(nb, out var t) || t != terrain[c])
+                {
+                    depth[c] = 0;
+                    queue.Enqueue(c);
+                    break;
+                }
+            }
+        }    
+
+        while(queue.Count > 0)
+        {
+            var c = queue.Dequeue();
+
+            foreach(var nb in HexUtils.GetNeighbours(c))
+            {
+                if(!terrain.ContainsKey(nb) || depth.ContainsKey(nb))
+                {
+                    continue;
+                }
+
+                depth[nb] = depth[c] + 1;
+                queue.Enqueue(nb);
+            }
         }
     }
 
@@ -147,21 +200,56 @@ public class HexGrid : MonoBehaviour
         if (hexPrefab == null) return;
 
         var t = terrain[cell];
-        var visual = Array.Find(visuals ?? Array.Empty<TerrainVisual>(), v => v.terrain == t);
+        var v = Array.Find(visuals ?? Array.Empty<TerrainVisual>(), x => x.terrain == t);
+        int d = v.maxRings > 0 ? Mathf.Min(depth[cell], v.maxRings) : depth[cell];
+        float columnHeight = Mathf.Max(0.02f, v.baseHeight + d * v.heightPerRing);
 
-        var rot = Quaternion.Euler(platformRotationOffset) * hexPrefab.transform.rotation;
-        var go = Instantiate(hexPrefab, CellToWorld(cell) + Vector3.up * visual.yOffset, rot, transform);
-        go.name = $"{t} {cell.x}, {cell.y}";
-        go.transform.localScale *= platformScale;
+        var column = new GameObject($"{t} {cell.x}, {cell.y}").transform;
+        column.SetParent(transform, false);
+        column.position = CellToWorld(cell);
 
-        if (visual.material != null)
+        var hex = Instantiate(hexPrefab, column).transform;
+        hex.localPosition = Vector3.zero;
+        hex.localRotation = Quaternion.Euler(platformRotationOffset) * hexPrefab.transform.rotation;
+        hex.localScale = hexPrefab.transform.localScale * platformScale;
+
+        var b = WorldBounds(hex.gameObject);
+        hex.position += Vector3.up * (column.position.y - b.min.y);
+        column.localScale = new Vector3(1f, columnHeight / b.size.y, 1f);
+        surfaceY[cell] = column.position.y + columnHeight;
+
+        var mat = v.capMaterial != null && depth[cell] >= v.capFromRing ? v.capMaterial : v.material;
+        var hrng = new System.Random(seed ^ (cell.x * 73856093) ^ (cell.y * 19349663));
+        float j = 1f + ((float)hrng.NextDouble() * 2f - 1f) * colorJitter;
+        var block = new MaterialPropertyBlock();
+
+        foreach (var r in hex.GetComponentsInChildren<Renderer>())
         {
-            foreach (var r in go.GetComponentsInChildren<Renderer>())
-                r.sharedMaterial = visual.material;
+            if (mat == null) continue;
+            r.sharedMaterial = mat;
+            var c = mat.GetColor("_BaseColor");
+            block.SetColor("_BaseColor", new Color(c.r * j, c.g * j, c.b * j, c.a));
+            r.SetPropertyBlock(block);
         }
 
-        spawned.Add(go);
+        spawned.Add(column.gameObject);
     }
+
+static Bounds WorldBounds(GameObject go)
+{
+    var rs = go.GetComponentsInChildren<Renderer>();
+    var b = rs[0].bounds;
+    for (int i = 1; i < rs.Length; i++) b.Encapsulate(rs[i].bounds);
+    return b;
+}
+
+public int GetDepth(Vector3Int cell) => depth[cell];
+public Vector3 CellToSurface(Vector3Int cell)
+{
+    var p = CellToWorld(cell);
+    if (surfaceY.TryGetValue(cell, out var y)) p.y = y;
+    return p;
+}
 
     public bool IsOnBoard(Vector3Int cell) => terrain.ContainsKey(cell);
     public TerrainType GetTerrain(Vector3Int cell) => terrain[cell];
