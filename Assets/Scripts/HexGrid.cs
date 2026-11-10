@@ -61,6 +61,10 @@ public class HexGrid : MonoBehaviour
     [SerializeField] TerrainVisual[] visuals;
     [SerializeField, Range(0.5f, 1f)] float platformScale = 0.95f; 
 
+    [Header("Decorations")]
+    [SerializeField] GameObject grassTuftPrefab;
+    [SerializeField, Range(0, 15)] int tuftPerHex = 5;
+
     [Header("Debug")]
     [Tooltip("Biome index to draw as a heat map when selected. -1 = off.")]
     [SerializeField] int debugBiomeIndex = -1;
@@ -230,6 +234,26 @@ public class HexGrid : MonoBehaviour
             var c = mat.GetColor("_BaseColor");
             block.SetColor("_BaseColor", new Color(c.r * j, c.g * j, c.b * j, c.a));
             r.SetPropertyBlock(block);
+        }
+
+        if(t == TerrainType.Grass && grassTuftPrefab != null)
+        {
+            float radius = grid.cellSize.x * 0.4f * platformScale;
+            var top = CellToSurface(cell);
+
+            for(int i = 0; i < tuftPerHex; i++)
+            {
+                float angle = (float)hrng.NextDouble() * Mathf.PI * 2f;
+                float dist = Mathf.Sqrt((float)hrng.NextDouble()) * radius;
+                var pos = top + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * dist;
+
+                var rot = Quaternion.Euler(0f, (float)hrng.NextDouble() * 360f, 0f);
+                var tuft = Instantiate(grassTuftPrefab, pos, rot, transform);
+
+                tuft.transform.localScale *= Mathf.Lerp(0.7f, 1.3f, (float)hrng.NextDouble());
+                spawned.Add(tuft);
+            }
+
         }
 
         spawned.Add(column.gameObject);
