@@ -564,7 +564,7 @@ MonoBehaviour:
   grassTuftPrefab: {fileID: 3100050394839408550, guid: 8e7bd4ad85bfb4d458dd197b77dd218d, type: 3}
   tuftPerHex: 5
   debugBiomeIndex: -1
-  randomTarget: 1
+  randomTarget: 0
   neutralRings: 2
   targetMaterial: {fileID: 0}
   targetMarkerPrefab: {fileID: 0}
