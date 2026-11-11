@@ -6,5 +6,6 @@ public enum TerrainType
     Ice,
     Mountain,
     Lava,
-    Water
+    Water, 
+    Neutral
 }

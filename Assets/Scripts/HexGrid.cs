@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using TMPro;
+using Unity.Mathematics;
 using Unity.VisualScripting.FullSerializer;
+using UnityEditor.EditorTools;
 using UnityEngine;
 
 [RequireComponent(typeof(Grid))]
@@ -69,6 +71,18 @@ public class HexGrid : MonoBehaviour
     [Tooltip("Biome index to draw as a heat map when selected. -1 = off.")]
     [SerializeField] int debugBiomeIndex = -1;
 
+    [Header("Target")]
+    [Tooltip("Seeded random target. Off = map cantre")]
+    [SerializeField] bool randomTarget = true;
+    [Tooltip("Rings of neutral hexes around the target (0 = onöy the target hex)")]
+    [SerializeField, Range(0,6)] int neutralRings = 2;
+    [SerializeField] Material targetMaterial;
+    [Tooltip("Optional. If empty, spawn pillar as signal")]
+    [SerializeField] GameObject targetMarkerPrefab;
+
+    public Vector3Int TargetCell { get; private set;}
+    public int NeutralRings => neutralRings;
+
     Grid grid;
     readonly Dictionary<Vector3Int, TerrainType> terrain = new();
     readonly Dictionary<Vector3Int, float[]> influence = new();
@@ -94,6 +108,8 @@ public class HexGrid : MonoBehaviour
         spawned.Clear();
         terrain.Clear();
         occupants.Clear();
+        depth.Clear();
+        surfaceY.Clear();
 
         var rng = new System.Random(seed);
 
@@ -109,12 +125,59 @@ public class HexGrid : MonoBehaviour
             terrain[cell] = biomes[ArgMax(influence[cell])].terrain;
         }
 
+        TargetCell = PickTarget(rng);
+        foreach(var cell in cells)
+        {
+            if(HexUtils.Distance(cell, TargetCell) <= neutralRings)
+            {
+                terrain[cell] = TerrainType.Neutral;
+            }
+        }
+
         BuildDepth(cells);
 
         foreach(var cell in cells)
         {
             Spawn(cell);
         }
+    }
+
+    Vector3Int PickTarget(System.Random rng)
+    {
+        if (!randomTarget)
+        {
+            return new Vector3Int(width / 2, height / 2, 0);
+        }
+
+        int m = Mathf.Clamp(neutralRings, 0, Mathf.Min(width, height) / 2-1);
+        
+        return new Vector3Int(rng.Next(m, width - m), rng.Next(m, height - m), 0);
+    }
+
+    void SpawnTargetMarker()
+    {
+        var top = CellToSurface(TargetCell);
+        GameObject m;
+
+        if(targetMarkerPrefab != null)
+        {
+            m = Instantiate(targetMarkerPrefab, top, Quaternion.identity, transform);
+        }
+        else
+        {
+            m = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(m.GetComponent<Collider>());
+            m.transform.SetParent(transform, false);
+            m.transform.localScale = new Vector3(0.12f, 1.5f, 0.12f);
+            m.transform.position = top + Vector3.up * 1.5f;
+
+            if(targetMaterial != null)
+            {
+                m.GetComponent<Renderer>().sharedMaterial = targetMaterial;
+            }
+        }
+        m.name = "Target";
+        spawned.Add(m);
     }
 
     void BuildDepth(List<Vector3Int> cells)
@@ -222,7 +285,7 @@ public class HexGrid : MonoBehaviour
         column.localScale = new Vector3(1f, columnHeight / b.size.y, 1f);
         surfaceY[cell] = column.position.y + columnHeight;
 
-        var mat = v.capMaterial != null && depth[cell] >= v.capFromRing ? v.capMaterial : v.material;
+        var mat = cell == TargetCell && targetMaterial != null ? targetMaterial : v.capMaterial != null && depth[cell] >= v.capFromRing ? v.capMaterial : v.material;        
         var hrng = new System.Random(seed ^ (cell.x * 73856093) ^ (cell.y * 19349663));
         float j = 1f + ((float)hrng.NextDouble() * 2f - 1f) * colorJitter;
         var block = new MaterialPropertyBlock();

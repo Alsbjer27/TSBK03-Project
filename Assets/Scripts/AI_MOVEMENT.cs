@@ -21,12 +21,27 @@ public class AI_MOVEMENT : MonoBehaviour
         if (mover.IsMoving || mover.CurrentPath.Count > 0 || Time.time < nextThinkTime) return;
         nextThinkTime = Time.time + thinkDelay;
 
-        var cells = board.Cells.Where(c => c != mover.CurrentCell && !board.IsOccupied(c)).ToList();
-        if (cells.Count == 0) return;
+        var target = board.TargetCell;
+        int myDist = HexUtils.Distance(mover.CurrentCell, target);
 
-        for (int i = 0; i < 5; i++)
+        if(myDist == 0)
         {
-            if (mover.MoveTo(cells[Random.Range(0, cells.Count)])) return;
+            return;
+        }
+
+        var goals = board.Cells.Where(c => c == target || !board.IsOccupied(c)).OrderBy(c => HexUtils.Distance(c, target)).Take(8);
+        
+        foreach(var g in goals)
+        {
+            if(HexUtils.Distance(g, target) >= myDist)
+            {
+                break;
+            }
+
+            if (mover.MoveTo(g))
+            {
+                return;
+            }
         }
     }
 }

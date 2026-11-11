@@ -24,6 +24,7 @@ public class UnitAttributes : ScriptableObject
     TerrainType.Mountain => agility < 0.3f ? float.PositiveInfinity : Mathf.Lerp(5f, 2f, agility),
     TerrainType.Lava => heatResitance < 0.5f ? float.PositiveInfinity : Mathf.Lerp(6f, 2f, heatResitance),
     TerrainType.Water => float.PositiveInfinity,
+    TerrainType.Neutral => 1f,
     _=> 1f
    };
 }

@@ -481,7 +481,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexGrid
   colorJitter: 0.06
-  seed: 8651
+  seed: 28493
   width: 50
   height: 50
   biomes:
@@ -553,10 +553,21 @@ MonoBehaviour:
     maxRings: 0
     capMaterial: {fileID: 0}
     capFromRing: 0
+  - terrain: 7
+    material: {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+    baseHeight: 0.3
+    heightPerRing: 0
+    maxRings: 0
+    capMaterial: {fileID: 0}
+    capFromRing: 0
   platformScale: 0.95
   grassTuftPrefab: {fileID: 3100050394839408550, guid: 8e7bd4ad85bfb4d458dd197b77dd218d, type: 3}
   tuftPerHex: 5
   debugBiomeIndex: -1
+  randomTarget: 1
+  neutralRings: 2
+  targetMaterial: {fileID: 0}
+  targetMarkerPrefab: {fileID: 0}
 --- !u!156049354 &755193193
 Grid:
   m_ObjectHideFlags: 0
