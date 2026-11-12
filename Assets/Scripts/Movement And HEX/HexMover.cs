@@ -140,4 +140,6 @@ public class HexMover : MonoBehaviour
         Vector3 prev = transform.position;
         foreach (var c in path) { var p = CellWorld(c); Gizmos.DrawLine(prev, p); prev = p; }
     }
+
+    public void SetAttributes(UnitAttributes a) => attributes = a;
 }

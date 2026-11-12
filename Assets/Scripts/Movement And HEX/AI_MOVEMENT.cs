@@ -2,7 +2,7 @@ using System.Linq;
 using UnityEngine;
 
 [RequireComponent(typeof(HexMover))]
-public class AI_MOVEMENT : MonoBehaviour
+public class AI_MOVEMENT : MonoBehaviour, IUnitBrain
 {
     [SerializeField] HexGrid board;
     HexMover mover;

@@ -15,4 +15,4 @@ MonoBehaviour:
   agility: 0.9
   weight: 0.2
   heatResitance: 0
-  moveSpeed: 3
+  moveSpeed: 1

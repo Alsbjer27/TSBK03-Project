@@ -11,6 +11,7 @@ public class Unit : MonoBehaviour
     [SerializeField] int army;
     public int Army => army;
     public HexMover Mover { get; private set; }
+    public Army Owner { get; private set; }
 
     IUnitBrain brain;
 
@@ -18,6 +19,12 @@ public class Unit : MonoBehaviour
     {
         Mover = GetComponent<HexMover>();
         brain = GetComponent<IUnitBrain>();
+    }
+
+    public void Init(Army owner)
+    {
+        Owner = owner;
+        army = owner.Id;
     }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -31,6 +38,11 @@ public class Unit : MonoBehaviour
         if(TurnManager.Instance != null)
         {
             TurnManager.Instance.Unregister(this);
+        }
+
+        if(Owner != null)
+        {
+            Owner.Remove(this);
         }
     }
 
