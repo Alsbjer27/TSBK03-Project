@@ -39,12 +39,13 @@ public class Army : MonoBehaviour
         if(board == null)
         {
             board = FindAnyObjectByType<HexGrid>();
-            Spawn();
         }
+        Spawn();
     }
 
     public void Spawn()
     {
+        Debug.Log($"Army {armyId}: spawning, board={board}, prefab={unitPrefab}, attributes={attributes}");
         var rng = new System.Random(board.Seed * 31 + spawnSeed * 7 + armyId);
         int count = rng.Next(minUnits, Mathf.Max(minUnits, maxUnits) + 1);
 
@@ -117,7 +118,9 @@ public class Army : MonoBehaviour
         {
             anchor
         };
+        
         var queue = new Queue<Vector3Int>();
+        queue.Enqueue(anchor);
 
         while(queue.Count > 0 && result.Count < count)
         {
@@ -149,7 +152,7 @@ public class Army : MonoBehaviour
         }
     }
 
-    void Oalidate()
+    void OnValidate()
     {
         if(maxUnits < minUnits)
         {
