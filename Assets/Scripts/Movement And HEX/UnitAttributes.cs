@@ -13,8 +13,8 @@ public class UnitAttributes : ScriptableObject
    [Tooltip("Below 0.5 the unit cannot enter lava at all.")]
    [Range(0f, 1f)] public float heatResitance = 0f;
 
-   [Tooltip("Hexes per second on cost-1 terrain")]
-   public float moveSpeed = 3f;
+   [Tooltip("Movement points per turn. Grass costs 1, so 1 = one grass hex per turn.")]
+   public float moveSpeed = 1f;
 
    public float MoveCost(TerrainType terrain) => terrain switch {
     TerrainType.Grass => 1f,

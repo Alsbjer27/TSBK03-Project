@@ -5,21 +5,24 @@ using UnityEngine;
 public class AI_MOVEMENT : MonoBehaviour
 {
     [SerializeField] HexGrid board;
-    [SerializeField] float thinkDelay = 0.5f;
-
     HexMover mover;
     float nextThinkTime;
 
-    void Start()
+    void Awake()
     {
         mover = GetComponent<HexMover>();
-        if (board == null) board = FindAnyObjectByType<HexGrid>();
+        if(board == null)
+        {
+            board = FindAnyObjectByType<HexGrid>();
+        }
     }
 
-    void Update()
+    public void Think(int turn)
     {
-        if (mover.IsMoving || mover.CurrentPath.Count > 0 || Time.time < nextThinkTime) return;
-        nextThinkTime = Time.time + thinkDelay;
+        if (mover.HasPath)
+        {
+            return;
+        }
 
         var target = board.TargetCell;
         int myDist = HexUtils.Distance(mover.CurrentCell, target);
@@ -30,7 +33,7 @@ public class AI_MOVEMENT : MonoBehaviour
         }
 
         var goals = board.Cells.Where(c => c == target || !board.IsOccupied(c)).OrderBy(c => HexUtils.Distance(c, target)).Take(8);
-        
+
         foreach(var g in goals)
         {
             if(HexUtils.Distance(g, target) >= myDist)
@@ -38,7 +41,7 @@ public class AI_MOVEMENT : MonoBehaviour
                 break;
             }
 
-            if (mover.MoveTo(g))
+            if (mover.SetGoal(g))
             {
                 return;
             }
