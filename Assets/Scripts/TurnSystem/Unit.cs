@@ -13,13 +13,19 @@ public class Unit : MonoBehaviour
     public HexMover Mover { get; private set; }
     public Army Owner { get; private set; }
 
+    //to get the health bar to work, we need to add a reference to the health bar script
+    public int MaxHp => maxHp;
+
     IUnitBrain brain;
 
     void Awake()
     {
         Mover = GetComponent<HexMover>();
         brain = GetComponent<IUnitBrain>();
+
+        //making the health bar work by adding the health bar script to the unit if it doesn't already have one
         Hp = maxHp;
+        if (!TryGetComponent<HealthBar>(out _)) gameObject.AddComponent<HealthBar>();
     }
 
     public void Init(Army owner)
