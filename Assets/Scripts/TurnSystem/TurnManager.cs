@@ -7,23 +7,23 @@ using UnityEngine.InputSystem;
 
 public class TurnManager : MonoBehaviour
 {
-   public static TurnManager Instance { get; private set; }
+    public static TurnManager Instance { get; private set; }
 
-   [SerializeField] bool autoPlay =  true;
-   [SerializeField] float secondsPerTurn = 0.4f;
-   [SerializeField] int orderSeed = 0;
+    [SerializeField] bool autoPlay = true;
+    [SerializeField] float secondsPerTurn = 0.4f;
+    [SerializeField] int orderSeed = 0;
 
-   public int Turn { get; private set; }
-   public bool AutoPlay => autoPlay;
-   public event Action<int> TurnStarted;
-   public event Action<int> TurnEnded;
+    public int Turn { get; private set; }
+    public bool AutoPlay => autoPlay;
+    public event Action<int> TurnStarted;
+    public event Action<int> TurnEnded;
 
-   readonly List<Unit> units = new();
-   System.Random rng;
-   float turnNextTime;
-   bool stepRequested;
+    readonly List<Unit> units = new();
+    System.Random rng;
+    float turnNextTime;
+    bool stepRequested;
 
-   void Awake()
+    void Awake()
     {
         Instance = this;
         rng = new System.Random(orderSeed);
@@ -46,8 +46,8 @@ public class TurnManager : MonoBehaviour
     void Update()
     {
         var kb = Keyboard.current;
-        
-        if(kb != null)
+
+        if (kb != null)
         {
             if (kb.pKey.wasPressedThisFrame)
             {
@@ -84,22 +84,51 @@ public class TurnManager : MonoBehaviour
         var order = new List<Unit>(units);
         Shuffle(order);
 
-        foreach(var u in order)
-        {
-            u.Think(Turn);
-        }
+        ResolveCombat(order);
+        order.RemoveAll(u => u == null || u.IsDead);
 
-        foreach(var u in order)
+        foreach (var u in order) u.Think(Turn);
+
+        foreach (var u in order)
         {
-            u.Act(Turn);
+            // Units next to an enemy stand and fight instead of walking away
+            if (!HasAdjacentEnemy(u, order)) u.Act(Turn);
         }
 
         TurnEnded?.Invoke(Turn);
     }
 
+    void ResolveCombat(List<Unit> order)
+    {
+        foreach (var attacker in order)
+        {
+            if (attacker.IsDead) continue;   // dead units don't strike
+
+            foreach (var target in order)
+            {
+                if (target.IsDead || target.Army == attacker.Army) continue;
+
+                if (HexUtils.Distance(attacker.Mover.CurrentCell, target.Mover.CurrentCell) == 1)
+                {
+                    target.TakeDamage(1);
+                }
+            }
+        }
+    }
+
+    bool HasAdjacentEnemy(Unit u, List<Unit> order)
+    {
+        foreach (var other in order)
+        {
+            if (other.Army == u.Army) continue;
+            if (HexUtils.Distance(u.Mover.CurrentCell, other.Mover.CurrentCell) == 1) return true;
+        }
+        return false;
+    }
+
     bool AnyAnimating()
     {
-        foreach(var u in units)
+        foreach (var u in units)
         {
             if (u.Mover.IsAnimating)
             {
@@ -111,15 +140,15 @@ public class TurnManager : MonoBehaviour
 
     void Shuffle(List<Unit> list)
     {
-        for(int i = list.Count - 1; i > 0; i--)
+        for (int i = list.Count - 1; i > 0; i--)
         {
-            int j = rng.Next(i+1);
+            int j = rng.Next(i + 1);
             (list[i], list[j]) = (list[j], list[i]);
         }
     }
 
     void OnGUI()
     {
-        GUI.Label(new Rect(10,10,400,22), $"Turn {Turn} | {(autoPlay ? "Auto" : "Step")} (P) | Space = next turn");
+        GUI.Label(new Rect(10, 10, 400, 22), $"Turn {Turn} | {(autoPlay ? "Auto" : "Step")} (P) | Space = next turn");
     }
 }

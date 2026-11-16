@@ -142,4 +142,10 @@ public class HexMover : MonoBehaviour
     }
 
     public void SetAttributes(UnitAttributes a) => attributes = a;
+
+    // new code to used in the fighting mechanism
+    public void ReleaseCell()
+    {
+        if (board != null) board.Release(CurrentCell, gameObject);
+    }
 }
