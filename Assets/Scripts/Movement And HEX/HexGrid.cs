@@ -290,12 +290,24 @@ public class HexGrid : MonoBehaviour
         float j = 1f + ((float)hrng.NextDouble() * 2f - 1f) * colorJitter;
         var block = new MaterialPropertyBlock();
 
-        foreach (var r in hex.GetComponentsInChildren<Renderer>())
+        bool hasBaseColor = mat != null && mat.HasProperty("_BaseColor");
+
+        foreach(var r in hex.GetComponentsInChildren<Renderer>())
         {
-            if (mat == null) continue;
+            if(mat == null)
+            {
+                continue;
+            }
+
             r.sharedMaterial = mat;
+
+            if (!hasBaseColor)
+            {
+                continue;
+            }
+
             var c = mat.GetColor("_BaseColor");
-            block.SetColor("_BaseColor", new Color(c.r * j, c.g * j, c.b * j, c.a));
+            block.SetColor("_BaseColor", new Color(c.r * j, c.g *j, c.b * j, c.a));
             r.SetPropertyBlock(block);
         }
 
