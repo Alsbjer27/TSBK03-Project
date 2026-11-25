@@ -750,6 +750,10 @@ PrefabInstance:
       propertyPath: m_fontColor32.rgba
       value: 4294111213
       objectReference: {fileID: 0}
+    - target: {fileID: 3375671472515486647, guid: 98dcbc60e5438a64ba541dd0965bcc04, type: 3}
+      propertyPath: m_Name
+      value: Every boid for themselves
+      objectReference: {fileID: 0}
     - target: {fileID: 3665065330169177987, guid: 98dcbc60e5438a64ba541dd0965bcc04, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -2078,12 +2082,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
   m_Padding:
+<<<<<<< Updated upstream
     m_Left: 40
     m_Right: 40
     m_Top: 40
     m_Bottom: 40
   m_ChildAlignment: 0
   m_Spacing: 40
+=======
+    m_Left: 50
+    m_Right: 50
+    m_Top: 200
+    m_Bottom: 0
+  m_ChildAlignment: 4
+  m_Spacing: 50
+>>>>>>> Stashed changes
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 1
   m_ChildControlWidth: 1
@@ -2104,7 +2117,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
+<<<<<<< Updated upstream
   m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+=======
+  m_Color: {r: 0.26415092, g: 0.036835838, b: 0.022427866, a: 1}
+>>>>>>> Stashed changes
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -2713,8 +2730,13 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
+<<<<<<< Updated upstream
   m_fontSize: 24
   m_fontSizeBase: 24
+=======
+  m_fontSize: 32
+  m_fontSizeBase: 32
+>>>>>>> Stashed changes
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2819,7 +2841,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
+<<<<<<< Updated upstream
   m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+=======
+  m_Color: {r: 0, g: 0, b: 0, a: 0.7058824}
+>>>>>>> Stashed changes
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
