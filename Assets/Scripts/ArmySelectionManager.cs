@@ -71,7 +71,7 @@ public class ArmySelectionManager : MonoBehaviour
 
         string[] names = new string[columns.Length];
         for (int i = 0; i < columns.Length; i++)
-            names[i] = columns[i].selected.name;
+            names[i] = columns[i].selected.GetComponentInChildren<TMP_Text>(true).text;
 
         picks.Add(names);
         Debug.Log($"Army {armies[current].Id}: {string.Join(", ", names)}");
@@ -93,7 +93,7 @@ public class ArmySelectionManager : MonoBehaviour
 
         for (int i = 0; i < armies.Length; i++)
         {
-            // Step 3: apply picks[i] to armies[i] here, before spawning
+            armies[i].Configure(picks[i][0], picks[i][1], picks[i][2]);
             armies[i].Spawn();
         }
 

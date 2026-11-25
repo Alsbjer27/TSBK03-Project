@@ -16,14 +16,20 @@ public class UnitAttributes : ScriptableObject
    [Tooltip("Movement points per turn. Grass costs 1, so 1 = one grass hex per turn.")]
    public float moveSpeed = 1f;
 
+   [Tooltip("Below 0.5 the unit can not enter water at all")]
+   [Range(0f, 1.0f)] public float swimming = 0f;
+
+   [Tooltip("Cost of grass hex. 1 = normal")]
+   public float grassCost = 1f;
+
    public float MoveCost(TerrainType terrain) => terrain switch {
-    TerrainType.Grass => 1f,
+    TerrainType.Grass => grassCost,
     TerrainType.Forest => Mathf.Lerp(3f, 1.5f, agility),
     TerrainType.Swamp => Mathf.Lerp(1.5f, 4f, weight),
     TerrainType.Ice => Mathf.Lerp(2.5f, 1f, weight),
     TerrainType.Mountain => agility < 0.3f ? float.PositiveInfinity : Mathf.Lerp(5f, 2f, agility),
     TerrainType.Lava => heatResitance < 0.5f ? float.PositiveInfinity : Mathf.Lerp(6f, 2f, heatResitance),
-    TerrainType.Water => float.PositiveInfinity,
+    TerrainType.Water => swimming < 0.5f ? float.PositiveInfinity : Mathf.Lerp(3f, 1f, swimming),
     TerrainType.Neutral => 1f,
     _=> 1f
    };

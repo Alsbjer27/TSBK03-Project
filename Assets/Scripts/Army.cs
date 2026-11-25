@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class Army : MonoBehaviour
 {
@@ -33,8 +34,10 @@ public class Army : MonoBehaviour
     public UnitAttributes Attributes => attributes;
     public IReadOnlyList<Unit> Units => units;
     public int AliveCount => units.Count;
-
     public event Action<Army> Defeated;
+
+    public float Cohesion { get; private set; }
+    public float Aggression { get; private set; }
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -166,4 +169,36 @@ public class Army : MonoBehaviour
             maxUnits = minUnits;
         }
     }
+
+    public void Configure(string gear, string behavior, string characteristic)
+    {
+        attributes = Instantiate(attributes);
+
+        switch (Key(gear))
+        {
+            case "spikyboots":   attributes.agility = 0.9f; attributes.grassCost = 1.5f; break;
+            case "gills":        attributes.swimming = 0.9f; break;
+            case "dragonscales": attributes.heatResitance = 0.9f; attributes.weight = 0.9f; break;
+            default: Debug.LogWarning($"Army {armyId}: unknown gear '{gear}'"); break;
+        }
+
+        Cohesion = Key(behavior) switch
+        {
+            "floc" => 0.9f,
+            "splitupifneeded" => 0.5f,
+            "everyboidforthemselves" => 0.1f,
+            _ => 0.5f
+        };
+
+        Aggression = Key(characteristic) switch
+        {
+            "aggressive" => 0.9f,
+            "sweetnsour" => 0.5f,
+            "passive" => 0.1f,
+            _ => 0.5f
+        };
+
+        Debug.Log($"Army {armyId}: gear={gear}, cohesion={Cohesion}, aggression={Aggression}");
+    }
+    static string Key(string s) => s.Replace(" ", "").ToLowerInvariant();
 }
