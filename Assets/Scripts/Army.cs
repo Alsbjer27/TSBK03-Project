@@ -23,6 +23,9 @@ public class Army : MonoBehaviour
     [Tooltip("Where on the map the army spawns, 0..1, (0,0) = one corner, (1,1) = opposite corner")]
     [SerializeField] Vector2 spawnCorner = Vector2.zero;
 
+    [Tooltip("Off when the selection menu spawns the army. On for test scenes without the menu")]
+    [SerializeField] bool spawnOnStart = false;
+
     readonly List<Unit> units = new();
 
     public int Id => armyId;
@@ -40,7 +43,11 @@ public class Army : MonoBehaviour
         {
             board = FindAnyObjectByType<HexGrid>();
         }
-        Spawn();
+
+        if (spawnOnStart)
+        {
+            Spawn();
+        }
     }
 
     public void Spawn()

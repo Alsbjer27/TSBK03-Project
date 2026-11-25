@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,8 +15,19 @@ public class ArmySelectionManager : MonoBehaviour
     }
 
     [SerializeField] private Column[] columns;
+    [SerializeField] private Army[] armies;              // in pick order: army 1, army 2
+    [SerializeField] private GameObject menuRoot;        // the Panel
+    [SerializeField] private Button nextButton;          // shows "Next", then "Start" for the last army
+    [SerializeField] private TMP_Text nextButtonLabel;
+    [SerializeField] private TMP_Text titleText;         // "Pick for Army 1"
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color selectedColor = new Color(0.6f, 1f, 0.6f);
+    [SerializeField] private Color highlightColor = new Color(0.94f, 0.54f, 0.29f);   // orange border
+    [SerializeField] private float borderWidth = 4f;
+    [SerializeField] private float tooltipDelay = 0.6f;
+
+    private int current;
+    private readonly List<string[]> picks = new List<string[]>();   // picks[armyIndex][columnIndex]
 
     private void Start()
     {
@@ -23,36 +35,116 @@ public class ArmySelectionManager : MonoBehaviour
         {
             foreach (Button button in column.container.GetComponentsInChildren<Button>())
             {
+                if (button == nextButton) continue;
                 Column c = column;      // capture for the lambda
                 Button b = button;
-                SetColor(b, normalColor);
+                SetHighlight(b, false);
                 b.onClick.AddListener(() => Select(c, b));
+
+                TMP_Text[] texts = b.GetComponentsInChildren<TMP_Text>();
+
+                if(texts.Length >= 2)
+                {
+                    texts[1].gameObject.SetActive(false);
+                    b.gameObject.AddComponent<HoverToolTips>().Init(texts[1].text, tooltipDelay);
+                }
             }
         }
+
+        nextButton.onClick.AddListener(Next);
+        RefreshUI();
     }
 
     private void Select(Column column, Button button)
     {
         if (column.selected != null)
-            SetColor(column.selected, normalColor);
+            SetHighlight(column.selected, false);
 
         column.selected = button;
-        SetColor(button, selectedColor);
-
-        LogSelection();
+        SetHighlight(button, true);
+        RefreshUI();
     }
 
-    private void LogSelection()
+    private void Next()
     {
-        List<string> names = new List<string>();
-        foreach (Column column in columns)
-            if (column.selected != null)
-                names.Add(column.selected.name);
+        if (!AllPicked()) return;
 
-        if (names.Count == columns.Length)
-            Debug.Log($"You have selected {string.Join(", ", names.GetRange(0, names.Count - 1))} and {names[names.Count - 1]}");
-        else
-            Debug.Log($"Selected so far: {string.Join(", ", names)}");
+        string[] names = new string[columns.Length];
+        for (int i = 0; i < columns.Length; i++)
+            names[i] = columns[i].selected.name;
+
+        picks.Add(names);
+        Debug.Log($"Army {armies[current].Id}: {string.Join(", ", names)}");
+
+        current++;
+        if (current < armies.Length)
+        {
+            ClearSelection();
+            RefreshUI();
+            return;
+        }
+
+        StartBattle();
+    }
+
+    private void StartBattle()
+    {
+        if (menuRoot != null) menuRoot.SetActive(false);
+
+        for (int i = 0; i < armies.Length; i++)
+        {
+            // Step 3: apply picks[i] to armies[i] here, before spawning
+            armies[i].Spawn();
+        }
+
+        TurnManager.Instance.StartBattle();
+    }
+
+    private bool AllPicked()
+    {
+        foreach (Column column in columns)
+            if (column.selected == null) return false;
+        return true;
+    }
+
+    private void ClearSelection()
+    {
+        foreach (Column column in columns)
+        {
+            if (column.selected != null) SetHighlight(column.selected, false);
+            column.selected = null;
+        }
+    }
+
+    private void RefreshUI()
+    {
+        nextButton.interactable = AllPicked();
+        bool last = current >= armies.Length - 1;
+        
+        if(nextButtonLabel != null)
+        {
+            nextButtonLabel.text = last ? "Start" : "Next";
+        }
+
+        if(titleText != null)
+        {
+            titleText.text = $"<size=45%><color=#A3A9B5>STEP {current + 1} OF {armies.Length}</color></size>\n" + $"Set up Army {current + 1}";
+        }
+    }
+
+    // Selected card: slightly lighter background + orange border
+    private void SetHighlight(Button button, bool on)
+    {
+        SetColor(button, on ? selectedColor : normalColor);
+
+        Outline outline = button.GetComponent<Outline>();
+        if (outline == null)
+        {
+            outline = button.gameObject.AddComponent<Outline>();
+            outline.effectDistance = new Vector2(borderWidth, -borderWidth);
+        }
+        outline.effectColor = highlightColor;
+        outline.enabled = on;
     }
 
     private void SetColor(Button button, Color color)

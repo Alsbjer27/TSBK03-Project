@@ -12,11 +12,15 @@ public class TurnManager : MonoBehaviour
     [SerializeField] bool autoPlay = true;
     [SerializeField] float secondsPerTurn = 0.4f;
     [SerializeField] int orderSeed = 0;
+    [SerializeField] bool waitForStart = true;
+
 
     public int Turn { get; private set; }
     public bool AutoPlay => autoPlay;
     public event Action<int> TurnStarted;
     public event Action<int> TurnEnded;
+    public bool Started { get; private set; }
+
 
     readonly List<Unit> units = new();
     System.Random rng;
@@ -45,6 +49,11 @@ public class TurnManager : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if(waitForStart && !Started)
+        {
+            return;
+        }
+        
         var kb = Keyboard.current;
 
         if (kb != null)
@@ -74,6 +83,12 @@ public class TurnManager : MonoBehaviour
         stepRequested = false;
         turnNextTime = Time.time + secondsPerTurn;
         RunTurn();
+    }
+
+    public void StartBattle()
+    {
+        Started = true;
+        turnNextTime = Time.time + secondsPerTurn;
     }
 
     public void RunTurn()
