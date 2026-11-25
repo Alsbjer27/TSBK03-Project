@@ -14,12 +14,14 @@ public class ArmySelectionManager : MonoBehaviour
         [HideInInspector] public Button selected;
     }
 
+    // Keep this order: 0 = Gear, 1 = Army behaviour, 2 = Army characteristic
     [SerializeField] private Column[] columns;
     [SerializeField] private Army[] armies;              // in pick order: army 1, army 2
     [SerializeField] private GameObject menuRoot;        // the Panel
     [SerializeField] private Button nextButton;          // shows "Next", then "Start" for the last army
     [SerializeField] private TMP_Text nextButtonLabel;
     [SerializeField] private TMP_Text titleText;         // "Pick for Army 1"
+    [SerializeField] private ArmySummaryPopup popup;     // NEW: the summary popup
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color selectedColor = new Color(0.6f, 1f, 0.6f);
     [SerializeField] private Color highlightColor = new Color(0.94f, 0.54f, 0.29f);   // orange border
@@ -28,6 +30,7 @@ public class ArmySelectionManager : MonoBehaviour
 
     private int current;
     private readonly List<string[]> picks = new List<string[]>();   // picks[armyIndex][columnIndex]
+    private readonly List<string> messages = new List<string>();    // NEW: welcome message per army
 
     private void Start()
     {
@@ -43,7 +46,7 @@ public class ArmySelectionManager : MonoBehaviour
 
                 TMP_Text[] texts = b.GetComponentsInChildren<TMP_Text>();
 
-                if(texts.Length >= 2)
+                if (texts.Length >= 2)
                 {
                     texts[1].gameObject.SetActive(false);
                     b.gameObject.AddComponent<HoverToolTips>().Init(texts[1].text, tooltipDelay);
@@ -52,6 +55,7 @@ public class ArmySelectionManager : MonoBehaviour
         }
 
         nextButton.onClick.AddListener(Next);
+        popup.onClosed.AddListener(StartBattle);   // NEW: battle starts when the popup is closed
         RefreshUI();
     }
 
@@ -73,7 +77,12 @@ public class ArmySelectionManager : MonoBehaviour
         for (int i = 0; i < columns.Length; i++)
             names[i] = columns[i].selected.name;
 
+        // NEW: build the text first, so a bad card name doesn't leave things half done
+        string message = ArmyTexts.Build(current + 1, names[0], names[1], names[2]);
+        if (message == null) return;   // error is already logged in the Console
+
         picks.Add(names);
+        messages.Add(message);
         Debug.Log($"Army {armies[current].Id}: {string.Join(", ", names)}");
 
         current++;
@@ -84,7 +93,7 @@ public class ArmySelectionManager : MonoBehaviour
             return;
         }
 
-        StartBattle();
+        popup.Show(messages[0], messages[1]);   // NEW: was StartBattle();
     }
 
     private void StartBattle()
@@ -120,13 +129,13 @@ public class ArmySelectionManager : MonoBehaviour
     {
         nextButton.interactable = AllPicked();
         bool last = current >= armies.Length - 1;
-        
-        if(nextButtonLabel != null)
+
+        if (nextButtonLabel != null)
         {
             nextButtonLabel.text = last ? "Start" : "Next";
         }
 
-        if(titleText != null)
+        if (titleText != null)
         {
             titleText.text = $"<size=45%><color=#A3A9B5>STEP {current + 1} OF {armies.Length}</color></size>\n" + $"Set up Army {current + 1}";
         }
