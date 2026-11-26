@@ -16,3 +16,5 @@ MonoBehaviour:
   weight: 0.2
   heatResitance: 0
   moveSpeed: 1
+  swimming: 0
+  grassCost: 1
