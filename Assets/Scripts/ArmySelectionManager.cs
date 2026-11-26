@@ -22,6 +22,13 @@ public class ArmySelectionManager : MonoBehaviour
     [SerializeField] private TMP_Text nextButtonLabel;
     [SerializeField] private TMP_Text titleText;         // "Pick for Army 1"
     [SerializeField] private ArmySummaryPopup popup;     // NEW: the summary popup
+
+    [Header("Terrain phase")]
+    [SerializeField] private HexGrid board;              // leave empty to auto-find
+    [SerializeField] private GameObject terrainPanel;    // holds the Reroll + Play buttons (start disabled)
+    [SerializeField] private Button rerollButton;
+    [SerializeField] private Button playButton;
+
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color selectedColor = new Color(0.6f, 1f, 0.6f);
     [SerializeField] private Color highlightColor = new Color(0.94f, 0.54f, 0.29f);   // orange border
@@ -55,7 +62,12 @@ public class ArmySelectionManager : MonoBehaviour
         }
 
         nextButton.onClick.AddListener(Next);
-        popup.onClosed.AddListener(StartBattle);   // NEW: battle starts when the popup is closed
+        popup.onClosed.AddListener(ShowTerrainPhase);   // popup closed -> terrain phase
+
+        if (board == null) board = FindAnyObjectByType<HexGrid>();
+        if (terrainPanel != null) terrainPanel.SetActive(false);
+        rerollButton.onClick.AddListener(RerollTerrain);
+        playButton.onClick.AddListener(StartBattle);   // battle starts on Play
         RefreshUI();
     }
 
@@ -96,9 +108,21 @@ public class ArmySelectionManager : MonoBehaviour
         popup.Show(messages[0], messages[1]);   // NEW: was StartBattle();
     }
 
+    private void ShowTerrainPhase()
+    {
+        if (menuRoot != null) menuRoot.SetActive(false);   // reveal the field
+        if (terrainPanel != null) terrainPanel.SetActive(true);
+    }
+
+    private void RerollTerrain()
+    {
+        board.Generate(UnityEngine.Random.Range(0, 1000000));
+    }
+
     private void StartBattle()
     {
         if (menuRoot != null) menuRoot.SetActive(false);
+        if (terrainPanel != null) terrainPanel.SetActive(false);
 
         for (int i = 0; i < armies.Length; i++)
         {
@@ -132,7 +156,7 @@ public class ArmySelectionManager : MonoBehaviour
 
         if (nextButtonLabel != null)
         {
-            nextButtonLabel.text = last ? "Start" : "Next";
+            nextButtonLabel.text = last ? "Done" : "Next";
         }
 
         if (titleText != null)
