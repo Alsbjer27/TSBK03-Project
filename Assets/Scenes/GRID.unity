@@ -2278,7 +2278,7 @@ MonoBehaviour:
   armyColor: {r: 0, g: 0.8317747, b: 1, a: 1}
   unitPrefab: {fileID: 4033565749061149182, guid: a2bb1dc1f73036d409280f100a456fee, type: 3}
   attributes: {fileID: 11400000, guid: a845b184f90e5cd46962e34271d6aeb5, type: 2}
-  minUnits: 3
+  minUnits: 6
   maxUnits: 6
   spawnSeed: 0
   spawnCorner: {x: 1, y: 1}
@@ -2605,7 +2605,7 @@ MonoBehaviour:
   armyColor: {r: 1, g: 0, b: 0, a: 1}
   unitPrefab: {fileID: 4033565749061149182, guid: a2bb1dc1f73036d409280f100a456fee, type: 3}
   attributes: {fileID: 11400000, guid: a845b184f90e5cd46962e34271d6aeb5, type: 2}
-  minUnits: 3
+  minUnits: 6
   maxUnits: 6
   spawnSeed: 0
   spawnCorner: {x: 0, y: 0}
