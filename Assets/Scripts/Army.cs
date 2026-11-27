@@ -39,6 +39,8 @@ public class Army : MonoBehaviour
     public float Cohesion { get; private set; }
     public float Aggression { get; private set; }
 
+    readonly Dictionary<Vector3Int, Unit> goalClaims = new();
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
@@ -83,6 +85,8 @@ public class Army : MonoBehaviour
 
     public void Remove(Unit u)
     {
+        Unclaim(u);
+
         if(units.Remove(u) && units.Count == 0)
         {
             Defeated?.Invoke(this);
@@ -201,4 +205,24 @@ public class Army : MonoBehaviour
         Debug.Log($"Army {armyId}: gear={gear}, cohesion={Cohesion}, aggression={Aggression}");
     }
     static string Key(string s) => s.Replace(" ", "").ToLowerInvariant();
+
+    public bool IsClaimedByOther(Vector3Int goal, Unit u) => goalClaims.TryGetValue(goal, out var owner) && owner != null && owner != u;
+
+    public void Claim(Vector3Int goal, Unit u)
+    {
+        Unclaim(u);
+        goalClaims[goal] = u;
+    }
+
+    public void Unclaim(Unit u)
+    {
+        foreach(var kv in goalClaims)
+        {
+            if(kv.Value == u)
+            {
+                goalClaims.Remove(kv.Key);
+                return;
+            }
+        }
+    }
 }

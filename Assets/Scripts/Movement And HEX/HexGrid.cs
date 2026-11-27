@@ -71,16 +71,22 @@ public class HexGrid : MonoBehaviour
     [Tooltip("Biome index to draw as a heat map when selected. -1 = off.")]
     [SerializeField] int debugBiomeIndex = -1;
 
-    [Header("Target")]
-    [Tooltip("Seeded random target. Off = map cantre")]
+    [Header("Goals")]
+    [Tooltip("Seeded random goals. Off = one goal in the map centre")]
     [SerializeField] bool randomTarget = true;
-    [Tooltip("Rings of neutral hexes around the target (0 = onöy the target hex)")]
+    [SerializeField, Range(1, 5)] int goalCount = 3;
+    [Tooltip("Minimum hex distance between two goals")]
+    [SerializeField] int minGoalSpacing = 6;
+    [Tooltip("Rings of neutral hexes around each goal (0 = only the goal hex)")]
     [SerializeField, Range(0,6)] int neutralRings = 2;
     [SerializeField] Material targetMaterial;
     [Tooltip("Optional. If empty, spawn pillar as signal")]
     [SerializeField] GameObject targetMarkerPrefab;
 
-    public Vector3Int TargetCell { get; private set;}
+    readonly List<Vector3Int> goalCells = new();
+    public IReadOnlyList<Vector3Int> GoalCells => goalCells;
+    public bool IsGoal(Vector3Int c) => goalCells.Contains(c);
+    public Vector3Int TargetCell => goalCells.Count > 0 ? goalCells[0] : Vector3Int.zero;
     public int NeutralRings => neutralRings;
 
     Grid grid;
@@ -125,12 +131,16 @@ public class HexGrid : MonoBehaviour
             terrain[cell] = biomes[ArgMax(influence[cell])].terrain;
         }
 
-        TargetCell = PickTarget(rng);
+        PickGoals(rng);
         foreach(var cell in cells)
         {
-            if(HexUtils.Distance(cell, TargetCell) <= neutralRings)
+            foreach(var g in goalCells)
             {
-                terrain[cell] = TerrainType.Neutral;
+                if(HexUtils.Distance(cell, g) <= neutralRings)
+                {
+                    terrain[cell] = TerrainType.Neutral;
+                    break;
+                }
             }
         }
 
@@ -142,16 +152,37 @@ public class HexGrid : MonoBehaviour
         }
     }
 
-    Vector3Int PickTarget(System.Random rng)
+    void PickGoals(System.Random rng)
     {
+        goalCells.Clear();
+
         if (!randomTarget)
         {
-            return new Vector3Int(width / 2, height / 2, 0);
+            goalCells.Add(new Vector3Int(width / 2, height / 2, 0));
+            return;
         }
 
         int m = Mathf.Clamp(neutralRings, 0, Mathf.Min(width, height) / 2-1);
-        
-        return new Vector3Int(rng.Next(m, width - m), rng.Next(m, height - m), 0);
+
+        for(int tries = 0; tries < 200 && goalCells.Count < goalCount; tries++)
+        {
+            var c = new Vector3Int(rng.Next(m, width - m), rng.Next(m, height - m), 0);
+            bool farEnough = true;
+
+            foreach(var g in goalCells)
+            {
+                if(HexUtils.Distance(c,g) < minGoalSpacing)
+                {
+                    farEnough = false;
+                    break;
+                }
+            }
+
+            if (farEnough)
+            {
+                goalCells.Add(c);
+            }
+        }
     }
 
     void SpawnTargetMarker()
@@ -285,7 +316,7 @@ public class HexGrid : MonoBehaviour
         column.localScale = new Vector3(1f, columnHeight / b.size.y, 1f);
         surfaceY[cell] = column.position.y + columnHeight;
 
-        var mat = cell == TargetCell && targetMaterial != null ? targetMaterial : v.capMaterial != null && depth[cell] >= v.capFromRing ? v.capMaterial : v.material;        
+        var mat = IsGoal(cell) && targetMaterial != null ? targetMaterial : v.capMaterial != null && depth[cell] >= v.capFromRing ? v.capMaterial : v.material;        
         var hrng = new System.Random(seed ^ (cell.x * 73856093) ^ (cell.y * 19349663));
         float j = 1f + ((float)hrng.NextDouble() * 2f - 1f) * colorJitter;
         var block = new MaterialPropertyBlock();

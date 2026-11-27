@@ -213,6 +213,7 @@ GameObject:
   m_Component:
   - component: {fileID: 516790962}
   - component: {fileID: 516790961}
+  - component: {fileID: 516790963}
   m_Layer: 0
   m_Name: TurnManager
   m_TagString: Untagged
@@ -251,6 +252,20 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &516790963
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 516790960}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 780fdaab29e4c934ba4e79496a52eba6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MatchController
+  board: {fileID: 755193192}
+  pointsToWin: 200
 --- !u!1 &542074321
 GameObject:
   m_ObjectHideFlags: 0
@@ -1986,7 +2001,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HexGrid
   colorJitter: 0.06
-  seed: 28493
+  seed: 15
   width: 50
   height: 50
   biomes:
@@ -2069,7 +2084,9 @@ MonoBehaviour:
   grassTuftPrefab: {fileID: 3100050394839408550, guid: 8e7bd4ad85bfb4d458dd197b77dd218d, type: 3}
   tuftPerHex: 5
   debugBiomeIndex: -1
-  randomTarget: 0
+  randomTarget: 1
+  goalCount: 3
+  minGoalSpacing: 6
   neutralRings: 2
   targetMaterial: {fileID: 0}
   targetMarkerPrefab: {fileID: 0}
