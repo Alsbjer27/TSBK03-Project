@@ -6,6 +6,7 @@ public class MoveToGoalHex : GoapAction
     public override string Name => "MoveToGoalHex";
     readonly HexGrid board;
     Vector3Int target;
+    public override Vector3Int? Target => target;
     float cost;
 
     public MoveToGoalHex(HexGrid board)
@@ -71,6 +72,7 @@ public class AttackEnemy : GoapAction
 {
     public override string Name => "AttackEnemy";
     Vector3Int target;
+    public override Vector3Int? Target => target;
     float cost;
 
     public AttackEnemy()
@@ -191,6 +193,7 @@ public class Retreat : GoapAction
     public override string Name => "Retreat";
     readonly HexGrid board;
     Vector3Int target;
+    public override Vector3Int? Target => target;
     float cost;
 
     public Retreat(HexGrid board)
@@ -285,6 +288,7 @@ public class Regroup : GoapAction
     public override string Name => "Regroup";
     readonly HexGrid board;
     Vector3Int target;
+    public override Vector3Int? Target => target;
     float cost;
 
     public Regroup(HexGrid board)

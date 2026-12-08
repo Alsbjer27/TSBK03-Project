@@ -16,7 +16,7 @@ public static class ArmyTexts
     private static readonly Dictionary<string, (string c, string d)> Behaviour = new Dictionary<string, (string, string)>
     {
         { "split up if needed",         ("split up if needed", "walk in groups, but don't mind going on solo missions") },
-        { "flock",                      ("stay together",      "rarely go solo") },
+        { "floc",                      ("stay together",      "rarely go solo") },
         { "every boid for themselves",  ("be independent queens!", "take care of themselves, and business!") },
     };
 

@@ -22,6 +22,9 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
     public float CurrentScore { get; private set; }
     public List<GoapAction> CurrentPlan { get; private set; }
 
+    public Fact CurrentFacts { get; private set; }
+    public readonly List<(string Name, float Score)> Scores = new();
+
     void Awake()
     {
         unit = GetComponent<Unit>();
@@ -141,6 +144,16 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         var facts = ReadFacts();
 
         ScoreGoals();
+
+        CurrentFacts = facts;
+        Scores.Clear();
+        Scores.Add(("Capture", capture.Score));
+        Scores.Add(("Kill", kill.Score));
+        Scores.Add(("Survive", survive.Score));
+        Scores.Add(("Defend", defend.Score));
+        Scores.Add(("Regroup", regroup.Score));
+
+
         options.Sort((a, b) => b.Score.CompareTo(a.Score));
 
         CurrentPlan = null;

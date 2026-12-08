@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using TMPro;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,18 +12,19 @@ public class TurnManager : MonoBehaviour
     [SerializeField] int orderSeed = 0;
     [SerializeField] bool waitForStart = true;
 
-
     public int Turn { get; private set; }
     public bool AutoPlay => autoPlay;
+    public bool Planned => planned;          // true while showing the preview
     public event Action<int> TurnStarted;
     public event Action<int> TurnEnded;
     public bool Started { get; private set; }
 
-
     readonly List<Unit> units = new();
+    List<Unit> order = new();                // units that planned this turn
     System.Random rng;
     float turnNextTime;
     bool stepRequested;
+    bool planned;
 
     void Awake()
     {
@@ -46,14 +45,13 @@ public class TurnManager : MonoBehaviour
         units.Remove(u);
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if(waitForStart && !Started)
+        if (waitForStart && !Started)
         {
             return;
         }
-        
+
         var kb = Keyboard.current;
 
         if (kb != null)
@@ -74,6 +72,15 @@ public class TurnManager : MonoBehaviour
             return;
         }
 
+        // Plan half: runs by itself as soon as movement has finished.
+        if (!planned)
+        {
+            PlanTurn();
+            turnNextTime = Time.time + secondsPerTurn;
+            return;
+        }
+
+        // Act half: Space in step mode, timer in auto mode.
         bool go = autoPlay ? Time.time >= turnNextTime : stepRequested;
         if (!go)
         {
@@ -81,8 +88,7 @@ public class TurnManager : MonoBehaviour
         }
 
         stepRequested = false;
-        turnNextTime = Time.time + secondsPerTurn;
-        RunTurn();
+        ActTurn();
     }
 
     public void StartBattle()
@@ -91,24 +97,37 @@ public class TurnManager : MonoBehaviour
         turnNextTime = Time.time + secondsPerTurn;
     }
 
-    public void RunTurn()
+    void PlanTurn()
     {
         Turn++;
         TurnStarted?.Invoke(Turn);
 
-        var order = new List<Unit>(units);
+        order = new List<Unit>(units);
         Shuffle(order);
 
         ResolveCombat(order);
         order.RemoveAll(u => u == null || u.IsDead);
 
-        foreach (var u in order) u.Think(Turn);
-
         foreach (var u in order)
         {
-           u.Act(Turn);
+            u.Think(Turn);
         }
 
+        planned = true;
+        stepRequested = false;   // a Space pressed during animation must not skip the preview
+    }
+
+    void ActTurn()
+    {
+        foreach (var u in order)
+        {
+            if (u != null && !u.IsDead)
+            {
+                u.Act(Turn);
+            }
+        }
+
+        planned = false;
         TurnEnded?.Invoke(Turn);
     }
 
@@ -128,16 +147,6 @@ public class TurnManager : MonoBehaviour
                 }
             }
         }
-    }
-
-    bool HasAdjacentEnemy(Unit u, List<Unit> order)
-    {
-        foreach (var other in order)
-        {
-            if (other.Army == u.Army) continue;
-            if (HexUtils.Distance(u.Mover.CurrentCell, other.Mover.CurrentCell) == 1) return true;
-        }
-        return false;
     }
 
     bool AnyAnimating()
@@ -163,6 +172,7 @@ public class TurnManager : MonoBehaviour
 
     void OnGUI()
     {
-        GUI.Label(new Rect(10, 10, 400, 22), $"Turn {Turn} | {(autoPlay ? "Auto" : "Step")} (P) | Space = next turn");
+        string phase = planned ? "planned" : "moving";
+        GUI.Label(new Rect(10, 10, 500, 22), $"Turn {Turn} ({phase}) | {(autoPlay ? "Auto" : "Step")} (P) | Space = execute");
     }
 }

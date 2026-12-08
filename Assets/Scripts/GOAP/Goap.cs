@@ -1,3 +1,4 @@
+using UnityEngine;
 using System.Collections.Generic;
 
 [System.Flags]
@@ -36,6 +37,8 @@ public abstract class GoapAction
     public virtual float Cost(Unit u) => 1f;
 
     public virtual void Execute(Unit u) {}
+
+    public virtual Vector3Int? Target => null;
 }
 
 public static class GoapPlanner
