@@ -28,7 +28,7 @@ public class MoveToGoalHex : GoapAction
                 continue;
             }
 
-            if(spreadOut && u.Owner.IsClaimedByOther(g, u))
+            if(spreadOut && u.Owner.IsClaimedByCloserAlly(g, u))
             {
                 continue;
             }
@@ -343,4 +343,55 @@ public class Regroup : GoapAction
         u.Mover.SetGoal(target);
     }
 
+}
+
+public class GoToWater : GoapAction
+{
+    public override string Name => "GoToWater";
+    readonly HexGrid board;
+    Vector3Int target;
+    public override Vector3Int? Target => target;
+    float cost;
+
+    public GoToWater(HexGrid board)
+    {
+        this.board = board;
+        PreFalse = Fact.InWater;
+        AddFacts = Fact.InWater;
+        RemoveFacts = Fact.OnGoalHex | Fact.Holding;
+    }
+
+    public override bool IsValid(Unit u)
+    {
+        var me = u.Mover.CurrentCell;
+        var candidates = new List<Vector3Int>();
+
+        foreach(var c in board.Cells)
+        {
+            if(board.GetTerrain(c) == TerrainType.Water && !board.IsOccupied(c))
+            {
+                candidates.Add(c);
+            }
+        }
+
+        candidates.Sort((a, b) => HexUtils.Distance(me, a).CompareTo(HexUtils.Distance(me,b)));
+
+        for(int i = 0; i < candidates.Count && i < 5; i++)
+        {
+            if(u.Mover.TryGetPathCost(candidates[i], out cost))
+            {
+                target = candidates[i];
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public override float Cost(Unit u) => cost;
+
+    public override void Execute(Unit u)
+    {
+        u.Owner.Unclaim(u);
+        u.Mover.SetGoal(target);
+    }
 }

@@ -17,6 +17,7 @@ public class BrainPanelGUI : MonoBehaviour
         "CaptureGoal" => "Capture",
         "KillEnemy" => "Kill",
         "DefendGoalHex" => "Defend",
+        "RefillAir" => "Refill",
         _ => goalName
     };
 
@@ -27,6 +28,7 @@ public class BrainPanelGUI : MonoBehaviour
         "Survive" => new Color(0.4f, 0.6f, 1f),
         "Defend" => Color.green,
         "Regroup" => Color.white,
+        "Refill" => Color.cyan,
         _ => Color.gray
     };
 
@@ -47,7 +49,7 @@ public class BrainPanelGUI : MonoBehaviour
             return;
         }
 
-        float height = Line * 9 + 16;
+        float height = Line * (4 + brain.Scores.Count + (unit.NeedsWater ? 1 : 0)) + 16;
         var area = new Rect(10, Screen.height - height - 10, width, height);
         GUI.Box(area, GUIContent.none);
 
@@ -58,6 +60,13 @@ public class BrainPanelGUI : MonoBehaviour
         GUI.color = unit.Owner != null ? unit.Owner.Color : Color.white;
         GUI.Label(new Rect(x,y,w, Line), $"{unit.name}   HP {unit.Hp}/{unit.MaxHp}  {SquadText(unit)}");
         y += Line;
+
+        if (unit.NeedsWater)
+        {
+            GUI.color = unit.Air <= 1 ? Color.red : Color.cyan;
+            GUI.Label(new Rect(x,y,w, Line), $"Air {unit.Air}/{unit.MaxAir}");
+            y += Line;
+        }
 
         if(brain.CurrentGoal == null)
         {

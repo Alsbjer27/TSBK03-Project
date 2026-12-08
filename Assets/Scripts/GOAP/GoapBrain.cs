@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SocialPlatforms.Impl;
 
 [RequireComponent(typeof(Unit))]
 
@@ -15,7 +16,7 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
     }
 
     Unit unit;
-    GoalOption capture, kill, survive, defend, regroup;
+    GoalOption capture, kill, survive, defend, regroup, refill;
     readonly List<GoalOption> options = new();
 
     public GoapGoal CurrentGoal { get; private set; }
@@ -50,11 +51,15 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         regroup = new GoalOption { Goal = new GoapGoal { Name = "Regroup", WantTrue = Fact.NearArmy } };
         regroup.Actions.Add(new Regroup(board));
 
+        refill = new GoalOption { Goal = new GoapGoal { Name = "RefillAir", WantTrue = Fact.InWater } };
+        refill.Actions.Add(new GoToWater(board));
+
         options.Add(capture);
         options.Add(kill);
         options.Add(survive);
         options.Add(defend);
         options.Add(regroup);
+        options.Add(refill);
     }
 
     Fact ReadFacts()
@@ -66,6 +71,8 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         if (ArmyQuery.CountWithin(ArmyQuery.Enemies(unit), me, 1) > 0) f |= Fact.EnemyAdjacent;
         if (ArmyQuery.CountWithin(ArmyQuery.Enemies(unit), me, 3) > 0) f |= Fact.Threatened;
         if (HexUtils.Distance(me, ArmyQuery.Centre(unit)) <= ArmyQuery.NearRadius(unit)) f |= Fact.NearArmy;
+        if (board.GetTerrain(me) == TerrainType.Water) f |= Fact.InWater;
+
         return f;
     }
 
@@ -103,6 +110,19 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         return false;
     }
 
+        bool AnyFreeGoalForMe()
+    {
+        bool spreadOut = unit.Owner.Cohesion < 0.8f;
+
+        foreach (var g in board.GoalCells)
+        {
+            if (board.IsOccupied(g)) continue;
+            if (spreadOut && unit.Owner.IsClaimedByCloserAlly(g, unit)) continue;
+            return true;
+        }
+        return false;
+    }
+
     void ScoreGoals()
     {
         var me = unit.Mover.CurrentCell;
@@ -126,9 +146,19 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         int toCentre = HexUtils.Distance(me, ArmyQuery.Centre(unit));
         regroup.Score = toCentre <= ArmyQuery.NearRadius(unit) ? 0f : unit.Owner.Cohesion * Mathf.Clamp01(toCentre / 6f);
 
-        float fightUrge = AnyFreeGoal() ? threat : Mathf.Max(threat, 0.5f);
+        float fightUrge = AnyFreeGoalForMe() ? threat : Mathf.Max(threat, 0.5f);
         kill.Score = aggresion * fightUrge;
         survive.Score = ((1 - hp) * threat * 2f + outnumbered) * (1 - aggresion);
+
+        if(unit.NeedsWater && unit.MaxAir > 0)
+        {
+            float need = 1f - unit.Air / (float)unit.MaxAir;
+            refill.Score = need * need * 1.5f;
+        }
+        else
+        {
+            refill.Score = 0f;
+        }
 
         foreach(var o in options)
         {
@@ -152,11 +182,12 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         Scores.Add(("Survive", survive.Score));
         Scores.Add(("Defend", defend.Score));
         Scores.Add(("Regroup", regroup.Score));
-
+        Scores.Add(("Refill", refill.Score));
 
         options.Sort((a, b) => b.Score.CompareTo(a.Score));
 
         CurrentPlan = null;
+        CurrentGoal = null;
 
         foreach(var o in options)
         {

@@ -28,6 +28,7 @@ public class ArmySelectionManager : MonoBehaviour
     [SerializeField] private GameObject terrainPanel;    // holds the Reroll + Play buttons (start disabled)
     [SerializeField] private Button rerollButton;
     [SerializeField] private Button playButton;
+    [SerializeField] private TMP_Text seedText;
 
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color selectedColor = new Color(0.6f, 1f, 0.6f);
@@ -108,15 +109,23 @@ public class ArmySelectionManager : MonoBehaviour
         popup.Show(messages[0], messages[1]);   // NEW: was StartBattle();
     }
 
-    private void ShowTerrainPhase()
+       private void ShowTerrainPhase()
     {
         if (menuRoot != null) menuRoot.SetActive(false);   // reveal the field
         if (terrainPanel != null) terrainPanel.SetActive(true);
+        UpdateSeedText();
     }
 
     private void RerollTerrain()
     {
         board.Generate(UnityEngine.Random.Range(0, 1000000));
+        UpdateSeedText();
+    }
+
+    private void UpdateSeedText()
+    {
+        if (seedText != null)
+            seedText.text = $"Seed: {board.Seed}";
     }
 
     private void StartBattle()

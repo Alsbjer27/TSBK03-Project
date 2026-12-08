@@ -12,6 +12,7 @@ public enum Fact
     NearArmy         = 1 << 4, 
     Holding          = 1 << 5,
     Threatened       = 1 << 6,
+    InWater =        1 << 7,
 }
 
 public class GoapGoal

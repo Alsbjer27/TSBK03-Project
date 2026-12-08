@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json.Serialization;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -198,9 +199,7 @@ public class Army : MonoBehaviour
         switch (Key(gear))
         {
             case "spikyboots":   attributes.agility = 0.9f; attributes.grassCost = 1.5f; break;
-            case "gills":        attributes.swimming = 0.9f; break;
-                    attributes.needsWater = true;
-                    break;
+            case "gills":        attributes.swimming = 0.9f; attributes.needsWater = true; break;
             case "dragonscales": attributes.heatResitance = 0.9f; attributes.weight = 0.9f; break;
             default: Debug.LogWarning($"Army {armyId}: unknown gear '{gear}'"); break;
         }
@@ -226,6 +225,18 @@ public class Army : MonoBehaviour
     static string Key(string s) => s.Replace(" ", "").ToLowerInvariant();
 
     public bool IsClaimedByOther(Vector3Int goal, Unit u) => goalClaims.TryGetValue(goal, out var owner) && owner != null && owner != u;
+
+    public bool IsClaimedByCloserAlly(Vector3Int goal, Unit u)
+    {
+        if(!goalClaims.TryGetValue(goal, out var owner) || owner == null || owner == u)
+        {
+            return false;
+        }
+
+        int theirs = HexUtils.Distance(owner.Mover.CurrentCell, goal);
+        int mine = HexUtils.Distance(u.Mover.CurrentCell, goal);
+        return theirs <= mine;
+    }
 
     public void Claim(Vector3Int goal, Unit u)
     {
