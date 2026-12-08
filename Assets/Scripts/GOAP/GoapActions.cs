@@ -1,7 +1,5 @@
-using System.Data.Common;
 using UnityEngine;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 
 public class MoveToGoalHex : GoapAction
 {
@@ -130,4 +128,215 @@ public class AttackEnemy : GoapAction
 
     public override float Cost(Unit u) => cost;
     public override void Execute(Unit u) => u.Mover.SetGoal(target);
+}
+
+public static class ArmyQuery
+{
+    public static IEnumerable<Unit> Enemies(Unit u)
+    {
+        foreach(var army in Object.FindObjectsByType<Army>(FindObjectsSortMode.None))
+        {
+            if(army == u.Owner)
+            {
+                continue;
+            }
+
+            foreach(var e in army.Units)
+            {
+                if(e != null && !e.IsDead)
+                {
+                    yield return e;
+                }
+            }
+        }
+    }
+
+    public static IEnumerable<Unit> Allies(Unit u)
+    {
+        foreach(var a in u.Owner.Units)
+        {
+            if(a != null && !a.IsDead && a != u)
+            {
+                yield return a;
+            }
+        }
+    }
+
+    public static int CountWithin(IEnumerable<Unit> list, Vector3Int c, int radius)
+    {
+        int n = 0;
+        
+        foreach(var x in list)
+        {
+            if(HexUtils.Distance(c, x.Mover.CurrentCell) <= radius)
+            {
+                n++;
+            }    
+        }
+        return n;
+    }
+
+    public static Vector3Int Centre(Unit u)
+    {
+        var squad = u.Owner.SquadOf(u);
+        return squad != null ? squad.Centre() : u.Mover.CurrentCell;
+    }
+
+    public static int NearRadius(Unit u) => Mathf.RoundToInt(Mathf.Lerp(6f, 2f, u.Owner.Cohesion));
+}
+
+
+public class Retreat : GoapAction
+{
+    public override string Name => "Retreat";
+    readonly HexGrid board;
+    Vector3Int target;
+    float cost;
+
+    public Retreat(HexGrid board)
+    {
+        this.board = board;
+        AddFacts = Fact.NearArmy;
+        RemoveFacts = Fact.Threatened | Fact.EnemyAdjacent;
+    }
+
+    public override bool IsValid(Unit u)
+    {
+        var me = u.Mover.CurrentCell;
+        var enemies = new List<Vector3Int>();
+
+        foreach(var e in ArmyQuery.Enemies(u))
+        {
+            enemies.Add(e.Mover.CurrentCell);
+        }
+
+        var allies = new List<Vector3Int>();
+
+        foreach(var a in ArmyQuery.Allies(u))
+        {
+            allies.Add(a.Mover.CurrentCell);
+        }
+
+        if(enemies.Count == 0)
+        {
+            return false;
+        }
+
+        var candidates = new List<(Vector3Int cell, float score)>();
+
+        foreach(var c in board.Cells)
+        {
+            if(HexUtils.Distance(me, c) > 3 || board.IsOccupied(c))
+            {
+                continue;
+            }
+
+            if (float.IsInfinity(u.Mover.StepCost(c)))
+            {
+                continue;
+            }
+
+            int toEnemy = int.MaxValue;
+
+            foreach(var e in enemies)
+            {
+                toEnemy = Mathf.Min(toEnemy, HexUtils.Distance(c, e));
+            }
+
+            int toAlly = 0;
+
+            if(allies.Count > 0)
+            {
+                toAlly = int.MaxValue;
+
+                foreach(var a in allies)
+                {
+                    toAlly = Mathf.Min(toAlly, HexUtils.Distance(c, a));
+                }
+            }
+
+            candidates.Add((c, Mathf.Min(toEnemy, 5) - 0.3f * toAlly));
+        }
+
+        candidates.Sort((a,b) => b.score.CompareTo(a.score));
+
+        for(int i = 0; i < candidates.Count && i < 5; i++)
+        {
+            if(u.Mover.TryGetPathCost(candidates[i].cell, out cost))
+            {
+                target = candidates[i].cell;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public override float Cost(Unit u) => cost;
+
+    public override void Execute(Unit u)
+    {
+        u.Owner.Unclaim(u);
+        u.Mover.SetGoal(target);
+    }
+}
+
+public class Regroup : GoapAction
+{
+    public override string Name => "Regroup";
+    readonly HexGrid board;
+    Vector3Int target;
+    float cost;
+
+    public Regroup(HexGrid board)
+    {
+        this.board = board;
+        PreFalse = Fact.NearArmy;
+        AddFacts = Fact.NearArmy;
+    }
+
+    public override bool IsValid(Unit u)
+    {
+        var me = u.Mover.CurrentCell;
+        var centre = ArmyQuery.Centre(u);
+        int radius = ArmyQuery.NearRadius(u);
+
+        var candidates = new List<Vector3Int>();
+
+        foreach(var c in board.Cells)
+        {
+            if(HexUtils.Distance(c, centre) > radius || board.IsOccupied(c))
+            {
+                continue;
+            }
+
+            if (float.IsInfinity(u.Mover.StepCost(c)))
+            {
+                continue;
+            }
+
+            candidates.Add(c);
+        }
+
+        candidates.Sort((a, b) => HexUtils.Distance(me, a).CompareTo(HexUtils.Distance(me, b)));
+
+        for(int i = 0; i < candidates.Count && i < 5; i++)
+        {
+            if(u.Mover.TryGetPathCost(candidates[i], out cost))
+            {
+                target = candidates[i];
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public override float Cost(Unit u) => cost;
+
+    public override void Execute(Unit u)
+    {
+        u.Owner.Unclaim(u);
+        u.Mover.SetGoal(target);
+    }
+
 }

@@ -28,6 +28,7 @@ public class Army : MonoBehaviour
     [SerializeField] bool spawnOnStart = false;
 
     readonly List<Unit> units = new();
+    readonly List<Squad> squads = new();
 
     public int Id => armyId;
     public Color Color => armyColor;
@@ -40,6 +41,8 @@ public class Army : MonoBehaviour
     public float Aggression { get; private set; }
 
     readonly Dictionary<Vector3Int, Unit> goalClaims = new();
+
+    bool listening;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -81,11 +84,25 @@ public class Army : MonoBehaviour
             Tint(u.gameObject);
             units.Add(u);
         }
+
+        FormSquads();
+        ListenForTurns();
     }
 
     public void Remove(Unit u)
     {
         Unclaim(u);
+
+        var sq = SquadOf(u);
+
+        if(sq != null)
+        {
+            sq.Members.Remove(u);
+            if(sq.Members.Count == 0)
+            {
+                squads.Remove(sq);
+            }
+        }
 
         if(units.Remove(u) && units.Count == 0)
         {
@@ -224,5 +241,138 @@ public class Army : MonoBehaviour
                 return;
             }
         }
+    }
+
+    public Squad SquadOf(Unit u)
+    {
+        foreach(var s in squads)
+        {
+            if (s.Members.Contains(u))
+            {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    void FormSquads()
+    {
+        squads.Clear();
+
+        if(Cohesion >= 0.4f)
+        {
+            var all = new Squad();
+            all.Members.AddRange(units);
+            squads.Add(all);
+        }
+        else
+        {
+            foreach(var u in units)
+            {
+                var s = new Squad();
+                s.Members.Add(u);
+                squads.Add(s);
+            }
+        }
+    }
+
+    void ListenForTurns()
+    {
+        if(listening || TurnManager.Instance == null)
+        {
+            return;
+        }
+
+        TurnManager.Instance.TurnStarted += _=> UpdateSquads();
+        listening = true;
+    }
+
+    void UpdateSquads()
+    {
+        foreach(var squad in new List<Squad>(squads))
+        {
+            if(squad.AnchorGoal.HasValue && !HasMemberOn(squad, squad.AnchorGoal.Value))
+            {
+                squad.AnchorGoal = null;
+            }
+
+            if(squad.AnchorGoal.HasValue || squad.Members.Count < 2)
+            {
+                continue;
+            }
+
+            Unit holder = null;
+
+            foreach(var m in squad.Members)
+            {
+                if(m != null && board.IsGoal(m.Mover.CurrentCell))
+                {
+                    holder = m;
+                    break;
+                }
+            }
+
+            if(holder == null)
+            {
+                continue;
+            }
+
+            var goal = holder.Mover.CurrentCell;
+
+            if(EnemiesNear(goal, 3) > 0)
+            {
+                continue;
+            }
+
+            int stay = Cohesion >= 0.8f ? Mathf.CeilToInt(squad.Members.Count / 2f) : 1;
+            var sorted = new List<Unit>(squad.Members);
+            sorted.Sort((a, b) => HexUtils.Distance(a.Mover.CurrentCell, goal).CompareTo(HexUtils.Distance(b.Mover.CurrentCell, goal)));
+
+            var leavers = sorted.GetRange(stay, sorted.Count - stay);
+            squad.Members.Clear();
+            squad.Members.AddRange(sorted.GetRange(0, stay));
+            squad.AnchorGoal = goal;
+
+            if(leavers.Count > 0)
+            {
+                var newSquad = new Squad();
+                newSquad.Members.AddRange(leavers);
+                squads.Add(newSquad);
+            }
+        }
+    }
+
+    bool HasMemberOn(Squad s, Vector3Int cell)
+    {
+        foreach(var m in s.Members)
+        {
+            if(m != null && m.Mover.CurrentCell == cell)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int EnemiesNear(Vector3Int cell, int radius)
+    {
+        int n = 0;
+
+        foreach(var army in FindObjectsByType<Army>(FindObjectsSortMode.None))
+        {
+            if(army == this)
+            {
+                continue;
+            }
+
+            foreach(var e in army.Units)
+            {
+                if(e != null && !e.IsDead && HexUtils.Distance(cell, e.Mover.CurrentCell) <= radius)
+                {
+                    n++;
+                }
+            }
+        }
+        return n;
     }
 }

@@ -106,8 +106,7 @@ public class TurnManager : MonoBehaviour
 
         foreach (var u in order)
         {
-            // Units next to an enemy stand and fight instead of walking away
-            if (!HasAdjacentEnemy(u, order)) u.Act(Turn);
+           u.Act(Turn);
         }
 
         TurnEnded?.Invoke(Turn);
