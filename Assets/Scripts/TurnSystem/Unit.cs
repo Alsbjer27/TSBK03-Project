@@ -38,6 +38,8 @@ public class Unit : MonoBehaviour
     void Start()
     {
         TurnManager.Instance.Register(this);
+        board = FindAnyObjectByType<HexGrid>();
+        Air = MaxAir;
     }
 
     // new code to used in the fighting mechanism
@@ -46,6 +48,10 @@ public class Unit : MonoBehaviour
     public int Hp { get; private set; }
     public bool IsDead => Hp <= 0;
 
+    public int Air { get; private set; }
+    public int MaxAir => Mover.Attributes != null ? Mover.Attributes.maxAir : 0;
+    public bool NeedsWater => Mover.Attributes != null && Mover.Attributes.needsWater;
+    HexGrid board;
 
     public void TakeDamage(int amount)
     {
@@ -74,5 +80,28 @@ public class Unit : MonoBehaviour
     }
 
     public void Think(int turn) => brain?.Think(turn);
-    public void Act(int turn) => Mover.TakeTurn();
+        public void Act(int turn)
+    {
+        Mover.TakeTurn();
+        TickAir();
+    }
+
+    void TickAir()
+    {
+        if (!NeedsWater || IsDead || board == null) return;
+
+        if (board.GetTerrain(Mover.CurrentCell) == TerrainType.Water)
+        {
+            Air = MaxAir;
+            return;
+        }
+
+        if (Air > 0)
+        {
+            Air--;
+            return;
+        }
+
+        TakeDamage(Mover.Attributes.suffocationDamage);
+    }
 }

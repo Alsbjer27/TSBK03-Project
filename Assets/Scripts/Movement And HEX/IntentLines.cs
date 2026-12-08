@@ -10,6 +10,9 @@ public class IntentLines : MonoBehaviour
     [SerializeField] float width = 0.08f;
     [SerializeField] float ringRadius = 0.45f;
     [SerializeField] float lift = 0.08f;   // height above the hex surface
+    [SerializeField] float beamHeight = 4f;
+
+    [SerializeField] float beamWidth = 0.3f;
 
     HexGrid board;
     Material mat;
@@ -101,13 +104,13 @@ public class IntentLines : MonoBehaviour
         Vector3Int target = next?.Target ?? u.Mover.CurrentCell;
         Vector3 centre = Surface(target);
 
-        const int n = 24;
-        ring.positionCount = n;
-        for (int i = 0; i < n; i++)
-        {
-            float a = i * Mathf.PI * 2f / n;
-            ring.SetPosition(i, centre + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * ringRadius);
-        }
+        ring.loop = false;
+        ring.widthMultiplier = beamWidth;
+        ring.positionCount = 2;
+        ring.SetPosition(0, centre);
+        ring.SetPosition(1, centre + Vector3.up * beamHeight);
+        ring.startColor = c;
+        ring.endColor = new Color(c.r, c.g, c.b, 0f);
         ring.enabled = true;
     }
 

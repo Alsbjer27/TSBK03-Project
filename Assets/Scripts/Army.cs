@@ -199,6 +199,8 @@ public class Army : MonoBehaviour
         {
             case "spikyboots":   attributes.agility = 0.9f; attributes.grassCost = 1.5f; break;
             case "gills":        attributes.swimming = 0.9f; break;
+                    attributes.needsWater = true;
+                    break;
             case "dragonscales": attributes.heatResitance = 0.9f; attributes.weight = 0.9f; break;
             default: Debug.LogWarning($"Army {armyId}: unknown gear '{gear}'"); break;
         }

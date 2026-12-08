@@ -22,6 +22,15 @@ public class UnitAttributes : ScriptableObject
    [Tooltip("Cost of grass hex. 1 = normal")]
    public float grassCost = 1f;
 
+   [Tooltip("Gills: loses air on land and must get back to water")]
+   public bool needsWater = false;
+
+   [Tooltip("Turns a gills unit can stay on land before it starts taking damage")]
+   public int maxAir = 15;
+
+   [Tooltip("HP lost per turn when air is empty")]
+   public int suffocationDamage = 2;
+
    public float MoveCost(TerrainType terrain) => terrain switch {
     TerrainType.Grass => grassCost,
     TerrainType.Forest => Mathf.Lerp(3f, 1.5f, agility),
