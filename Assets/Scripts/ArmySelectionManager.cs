@@ -14,12 +14,21 @@ public class ArmySelectionManager : MonoBehaviour
         [HideInInspector] public Button selected;
     }
 
+    // Keep this order: 0 = Gear, 1 = Army behaviour, 2 = Army characteristic
     [SerializeField] private Column[] columns;
     [SerializeField] private Army[] armies;              // in pick order: army 1, army 2
     [SerializeField] private GameObject menuRoot;        // the Panel
     [SerializeField] private Button nextButton;          // shows "Next", then "Start" for the last army
     [SerializeField] private TMP_Text nextButtonLabel;
     [SerializeField] private TMP_Text titleText;         // "Pick for Army 1"
+    [SerializeField] private ArmySummaryPopup popup;     // NEW: the summary popup
+
+    [Header("Terrain phase")]
+    [SerializeField] private HexGrid board;              // leave empty to auto-find
+    [SerializeField] private GameObject terrainPanel;    // holds the Reroll + Play buttons (start disabled)
+    [SerializeField] private Button rerollButton;
+    [SerializeField] private Button playButton;
+
     [SerializeField] private Color normalColor = Color.white;
     [SerializeField] private Color selectedColor = new Color(0.6f, 1f, 0.6f);
     [SerializeField] private Color highlightColor = new Color(0.94f, 0.54f, 0.29f);   // orange border
@@ -28,6 +37,7 @@ public class ArmySelectionManager : MonoBehaviour
 
     private int current;
     private readonly List<string[]> picks = new List<string[]>();   // picks[armyIndex][columnIndex]
+    private readonly List<string> messages = new List<string>();    // NEW: welcome message per army
 
     private void Start()
     {
@@ -43,7 +53,7 @@ public class ArmySelectionManager : MonoBehaviour
 
                 TMP_Text[] texts = b.GetComponentsInChildren<TMP_Text>();
 
-                if(texts.Length >= 2)
+                if (texts.Length >= 2)
                 {
                     texts[1].gameObject.SetActive(false);
                     b.gameObject.AddComponent<HoverToolTips>().Init(texts[1].text, tooltipDelay);
@@ -52,6 +62,12 @@ public class ArmySelectionManager : MonoBehaviour
         }
 
         nextButton.onClick.AddListener(Next);
+        popup.onClosed.AddListener(ShowTerrainPhase);   // popup closed -> terrain phase
+
+        if (board == null) board = FindAnyObjectByType<HexGrid>();
+        if (terrainPanel != null) terrainPanel.SetActive(false);
+        rerollButton.onClick.AddListener(RerollTerrain);
+        playButton.onClick.AddListener(StartBattle);   // battle starts on Play
         RefreshUI();
     }
 
@@ -73,7 +89,12 @@ public class ArmySelectionManager : MonoBehaviour
         for (int i = 0; i < columns.Length; i++)
             names[i] = columns[i].selected.GetComponentInChildren<TMP_Text>(true).text;
 
+        // NEW: build the text first, so a bad card name doesn't leave things half done
+        string message = ArmyTexts.Build(current + 1, names[0], names[1], names[2]);
+        if (message == null) return;   // error is already logged in the Console
+
         picks.Add(names);
+        messages.Add(message);
         Debug.Log($"Army {armies[current].Id}: {string.Join(", ", names)}");
 
         current++;
@@ -84,12 +105,24 @@ public class ArmySelectionManager : MonoBehaviour
             return;
         }
 
-        StartBattle();
+        popup.Show(messages[0], messages[1]);   // NEW: was StartBattle();
+    }
+
+    private void ShowTerrainPhase()
+    {
+        if (menuRoot != null) menuRoot.SetActive(false);   // reveal the field
+        if (terrainPanel != null) terrainPanel.SetActive(true);
+    }
+
+    private void RerollTerrain()
+    {
+        board.Generate(UnityEngine.Random.Range(0, 1000000));
     }
 
     private void StartBattle()
     {
         if (menuRoot != null) menuRoot.SetActive(false);
+        if (terrainPanel != null) terrainPanel.SetActive(false);
 
         for (int i = 0; i < armies.Length; i++)
         {
@@ -120,13 +153,13 @@ public class ArmySelectionManager : MonoBehaviour
     {
         nextButton.interactable = AllPicked();
         bool last = current >= armies.Length - 1;
-        
-        if(nextButtonLabel != null)
+
+        if (nextButtonLabel != null)
         {
-            nextButtonLabel.text = last ? "Start" : "Next";
+            nextButtonLabel.text = last ? "Done" : "Next";
         }
 
-        if(titleText != null)
+        if (titleText != null)
         {
             titleText.text = $"<size=45%><color=#A3A9B5>STEP {current + 1} OF {armies.Length}</color></size>\n" + $"Set up Army {current + 1}";
         }
