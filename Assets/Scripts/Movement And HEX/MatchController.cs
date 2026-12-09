@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Reflection.Metadata.Ecma335;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class MatchController : MonoBehaviour
 {
@@ -94,6 +95,11 @@ public class MatchController : MonoBehaviour
         Debug.Log(text);
     }
 
+    void RestartBattle()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
     void OnGUI()
     {
         float y = 30;
@@ -114,5 +120,9 @@ public class MatchController : MonoBehaviour
             GUI.Label(new Rect(10, y + 6, 400, 22), winnerText);
         }
 
+        if(GUI.Button(new Rect(10, y + 30, 120, 26), "New Battle"))
+        {
+            RestartBattle();
+        }
     }
 }
