@@ -18,6 +18,7 @@ public class TurnManager : MonoBehaviour
     public event Action<int> TurnStarted;
     public event Action<int> TurnEnded;
     public bool Started { get; private set; }
+    public bool InSetup => waitForStart && !Started;
 
     readonly List<Unit> units = new();
     List<Unit> order = new();                // units that planned this turn
@@ -172,6 +173,11 @@ public class TurnManager : MonoBehaviour
 
     void OnGUI()
     {
+        if (InSetup)
+        {
+            return;
+        }
+        
         string phase = planned ? "planned" : "moving";
         GUI.Label(new Rect(10, 10, 500, 22), $"Turn {Turn} ({phase}) | {(autoPlay ? "Auto" : "Step")} (P) | Space = execute");
     }

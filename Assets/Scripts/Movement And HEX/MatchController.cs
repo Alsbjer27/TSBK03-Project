@@ -104,7 +104,7 @@ public class MatchController : MonoBehaviour
     {
         float y = 30;
 
-        if(armies == null)
+        if(armies == null || TurnManager.Instance.InSetup)
         {
             return;
         }
