@@ -90,7 +90,7 @@ public class Unit : MonoBehaviour
     {
         if (!NeedsWater || IsDead || board == null) return;
 
-        if (board.GetTerrain(Mover.CurrentCell) == TerrainType.Water)
+        if (board.CanBreathe(Mover.CurrentCell))
         {
             Air = MaxAir;
             return;

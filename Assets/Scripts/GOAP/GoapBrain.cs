@@ -71,7 +71,7 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         if (ArmyQuery.CountWithin(ArmyQuery.Enemies(unit), me, 1) > 0) f |= Fact.EnemyAdjacent;
         if (ArmyQuery.CountWithin(ArmyQuery.Enemies(unit), me, 3) > 0) f |= Fact.Threatened;
         if (HexUtils.Distance(me, ArmyQuery.Centre(unit)) <= ArmyQuery.NearRadius(unit)) f |= Fact.NearArmy;
-        if (board.GetTerrain(me) == TerrainType.Water) f |= Fact.InWater;
+        if (board.CanBreathe(me)) f |= Fact.InWater;
 
         return f;
     }
@@ -102,7 +102,7 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
     {
         foreach(var g in board.GoalCells)
         {
-            if (!board.IsOccupied(g))
+            if (!board.IsOccupied(g) && !unit.Owner.IsReservedForOther(g, unit))
             {
                 return true;
             }
@@ -117,6 +117,7 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
         foreach (var g in board.GoalCells)
         {
             if (board.IsOccupied(g)) continue;
+            if (unit.Owner.IsReservedForOther(g, unit)) continue;
             if (spreadOut && unit.Owner.IsClaimedByCloserAlly(g, unit)) continue;
             return true;
         }
@@ -207,6 +208,11 @@ public class GoapBrain : MonoBehaviour, IUnitBrain
             CurrentScore = o.Score;
             CurrentPlan = plan;
             break;
+        }
+
+        if(CurrentGoal != refill.Goal && CurrentGoal != capture.Goal)
+        {
+            unit.Owner.Unreserve(unit);   // not coming back to the goal it left
         }
 
         if(CurrentPlan != null && CurrentPlan.Count > 0)

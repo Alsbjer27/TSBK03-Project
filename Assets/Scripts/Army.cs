@@ -93,6 +93,7 @@ public class Army : MonoBehaviour
     public void Remove(Unit u)
     {
         Unclaim(u);
+        Unreserve(u);
 
         var sq = SquadOf(u);
 
@@ -198,10 +199,9 @@ public class Army : MonoBehaviour
 
         switch (Key(gear))
         {
-            case "spikyboots":   attributes.agility = 0.9f; attributes.grassCost = 1.5f; break;
-            case "gills":        attributes.swimming = 0.9f; attributes.needsWater = true; break;
-            case "dragonscales": attributes.heatResitance = 0.9f; attributes.weight = 0.9f; break;
-            default: Debug.LogWarning($"Army {armyId}: unknown gear '{gear}'"); break;
+            case "spikyboots":   attributes.agility = 1f;   attributes.weight = 0.3f; attributes.grassCost = 1.2f; break;
+            case "gills":        attributes.swimming = 1f;  attributes.weight = 0.1f; attributes.grassCost = 1.2f; attributes.needsWater = true; break;
+            case "dragonscales": attributes.heatResitance = 1f; attributes.weight = 0.8f; attributes.agility = 0.6f; attributes.grassCost = 1.4f; break;
         }
 
         Cohesion = Key(behavior) switch
@@ -237,6 +237,31 @@ public class Army : MonoBehaviour
         int mine = HexUtils.Distance(u.Mover.CurrentCell, goal);
         return theirs <= mine;
     }
+
+    // A goal whose holder stepped away to refill air. Allies treat it as taken.
+    readonly Dictionary<Vector3Int, Unit> reserved = new();
+
+    public void Reserve(Vector3Int goal, Unit u)
+    {
+        Unreserve(u);
+        reserved[goal] = u;
+    }
+
+    public void Unreserve(Unit u)
+    {
+        foreach(var kv in reserved)
+        {
+            if(kv.Value == u)
+            {
+                reserved.Remove(kv.Key);
+                return;
+            }
+        }
+    }
+
+    public bool IsReservedFor(Vector3Int goal, Unit u) => reserved.TryGetValue(goal, out var owner) && owner == u;
+
+    public bool IsReservedForOther(Vector3Int goal, Unit u) => reserved.TryGetValue(goal, out var owner) && owner != null && owner != u;
 
     public void Claim(Vector3Int goal, Unit u)
     {

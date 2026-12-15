@@ -23,7 +23,7 @@ public class MoveToGoalHex : GoapAction
 
         foreach(var g in board.GoalCells)
         {
-            if (board.IsOccupied(g))
+            if (board.IsOccupied(g) || u.Owner.IsReservedForOther(g, u))
             {
                 continue;
             }
@@ -46,6 +46,7 @@ public class MoveToGoalHex : GoapAction
     public override float Cost(Unit u) => cost;
     public override void Execute(Unit u)
     {
+        if (!u.Owner.IsReservedFor(target, u)) u.Owner.Unreserve(u);   // heading to a different goal than the one it left
         u.Owner.Claim(target, u);
         u.Mover.SetGoal(target);
     }
@@ -63,6 +64,7 @@ public class HoldGoalHex : GoapAction
 
     public override void Execute(Unit u)
     {
+        u.Owner.Unreserve(u);
         u.Owner.Claim(u.Mover.CurrentCell, u);
         u.Mover.ClearPath();
     }
@@ -368,7 +370,7 @@ public class GoToWater : GoapAction
 
         foreach(var c in board.Cells)
         {
-            if(board.GetTerrain(c) == TerrainType.Water && !board.IsOccupied(c))
+            if(board.CanBreathe(c) && !board.IsOccupied(c))
             {
                 candidates.Add(c);
             }
@@ -391,6 +393,10 @@ public class GoToWater : GoapAction
 
     public override void Execute(Unit u)
     {
+        if (board.IsGoal(u.Mover.CurrentCell))
+        {
+            u.Owner.Reserve(u.Mover.CurrentCell, u);   // keep the goal for me while I refill
+        }
         u.Owner.Unclaim(u);
         u.Mover.SetGoal(target);
     }

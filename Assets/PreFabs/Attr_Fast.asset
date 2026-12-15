@@ -16,3 +16,8 @@ MonoBehaviour:
   weight: 0.5
   heatResitance: 0
   moveSpeed: 1
+  swimming: 0
+  grassCost: 1
+  needsWater: 0
+  maxAir: 40
+  suffocationDamage: 2

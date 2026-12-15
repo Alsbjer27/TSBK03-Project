@@ -383,6 +383,7 @@ public Vector3 CellToSurface(Vector3Int cell)
 
     public bool IsOnBoard(Vector3Int cell) => terrain.ContainsKey(cell);
     public TerrainType GetTerrain(Vector3Int cell) => terrain[cell];
+    public bool CanBreathe(Vector3Int cell) => terrain[cell] == TerrainType.Water || terrain[cell] == TerrainType.Swamp;
     public float GetInfluence(Vector3Int cell, int biomeIndex) => influence[cell][biomeIndex];
 
     public Vector3 CellToWorld(Vector3Int cell) => grid.GetCellCenterWorld(cell);
